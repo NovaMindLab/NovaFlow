@@ -17,7 +17,7 @@ export class AppScheduler implements Scheduler {
   async schedule(
     articleId: string,
     accountId: string,
-    options?: { scheduledAt?: Date; priority?: number; maxRetries?: number }
+    options?: { scheduledAt?: Date; priority?: number; maxRetries?: number; skipAI?: boolean }
   ): Promise<PublishTask> {
     const task: PublishTask = {
       id: uuid(),
@@ -28,6 +28,7 @@ export class AppScheduler implements Scheduler {
       scheduledAt: options?.scheduledAt ?? new Date(),
       retryCount: 0,
       maxRetries: options?.maxRetries ?? 3,
+      skipAI: options?.skipAI ?? false,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

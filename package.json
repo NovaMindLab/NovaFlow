@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "start": "ts-node src/main.ts",
+    "login": "ts-node src/login.ts",
     "test": "echo \"Error: no test specified\" && exit 0"
   },
   "dependencies": {

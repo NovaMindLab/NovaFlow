@@ -13,6 +13,8 @@ export interface PipelineContext {
   imageUploader?: ImageUploader;
   imageProcessor?: ImageProcessor;
   eventBus?: EventBus;
+  /** 跳过 AI 润色/SEO 优化步骤，直接发布库里已有的文章 */
+  skipAI?: boolean;
 }
 
 export class PublishPipeline {
@@ -149,6 +151,10 @@ export class PublishPipeline {
   // --- Step Implementations ---
 
   private async stepAIGenerate(): Promise<void> {
+    if (this.context.skipAI) {
+      console.log('[Pipeline] skipAI=true: skipping AI rewrite step.');
+      return;
+    }
     if (this.context.article.aiGenerated && this.context.aiProvider) {
       console.log('Article already marked as AI generated, running rewrite/polish');
       const polished = await this.context.aiProvider.rewrite(this.context.article.content, '润色文章，使其更加通顺生动，符合中文自媒体风格。');
@@ -168,6 +174,10 @@ export class PublishPipeline {
   }
 
   private async stepSEOOptimize(): Promise<void> {
+    if (this.context.skipAI) {
+      console.log('[Pipeline] skipAI=true: skipping SEO optimization step.');
+      return;
+    }
     if (this.context.aiProvider) {
       console.log('Optimizing SEO elements with AI');
       const result = await this.context.aiProvider.seoOptimize(

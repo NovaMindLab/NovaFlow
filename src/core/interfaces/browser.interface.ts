@@ -8,9 +8,8 @@ export interface BrowserManager {
 
   /**
    * Gets or creates an isolated BrowserContext for a specific account.
-   * Loads the profile directory mapped to this account.
    */
-  getContext(accountId: string): Promise<BrowserContext>;
+  getContext(accountId: string, options?: { headless?: boolean; cookies?: any[] }): Promise<BrowserContext>;
 
   /**
    * Closes the context for a specific account, releasing associated resources.

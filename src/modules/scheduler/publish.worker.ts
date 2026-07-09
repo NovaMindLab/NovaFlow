@@ -46,7 +46,10 @@ export class PublishTaskWorker implements TaskWorker {
     // 2. Fetch Account
     // We cast LoginManager to AppLoginManager to fetch details or retrieve from DB
     const accountManager = this.loginManager as any;
-    const account = accountManager.getAccount ? accountManager.getAccount(task.accountId) : null;
+    let account = accountManager.getAccount ? accountManager.getAccount(task.accountId) : null;
+    if (!account && accountManager.getAccountFromDb) {
+      account = await accountManager.getAccountFromDb(task.accountId);
+    }
     if (!account) {
       throw new Error(`Account not found: ${task.accountId}`);
     }
@@ -71,7 +74,8 @@ export class PublishTaskWorker implements TaskWorker {
       aiProvider: this.aiProvider,
       imageUploader: this.imageUploader,
       imageProcessor: this.imageProcessor,
-      eventBus: this.eventBus
+      eventBus: this.eventBus,
+      skipAI: task.skipAI ?? false
     });
 
     try {

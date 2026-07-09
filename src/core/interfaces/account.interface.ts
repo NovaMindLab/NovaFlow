@@ -7,6 +7,7 @@ export interface Account {
   isExpired: boolean;    // whether login cookies have expired
   lastLoginAt: Date;     // last login check timestamp
   profilePath: string;   // path to the browser context profile (e.g. 'profiles/toutiao/user1')
+  cookies?: string;      // encrypted JSON string representing user's session cookies
   createdAt: Date;
   updatedAt: Date;
 }

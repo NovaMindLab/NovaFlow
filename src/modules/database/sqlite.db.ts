@@ -117,10 +117,17 @@ export class SqliteDatabase {
         isExpired INTEGER NOT NULL,
         lastLoginAt TEXT NOT NULL,
         profilePath TEXT NOT NULL,
+        cookies TEXT,
         createdAt TEXT NOT NULL,
         updatedAt TEXT NOT NULL
       )
     `);
+
+    try {
+      await this.run('ALTER TABLE accounts ADD COLUMN cookies TEXT');
+    } catch (err) {
+      // Column may already exist, ignore error safely
+    }
 
     await this.run(`
       CREATE TABLE IF NOT EXISTS publish_tasks (

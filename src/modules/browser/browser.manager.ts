@@ -18,8 +18,10 @@ export class PlaywrightBrowserManager implements BrowserManager {
 
   async getBrowser(): Promise<Browser> {
     if (!this.browser) {
+      const isHeadless = process.env.HEADLESS !== 'false';
+      console.log(`[BrowserManager] Launching browser instance (headless: ${isHeadless})`);
       this.browser = await chromium.launch({
-        headless: true, // Core automations run in headless mode
+        headless: isHeadless,
         args: [
           '--disable-gpu',
           '--disable-dev-shm-usage',
@@ -37,7 +39,7 @@ export class PlaywrightBrowserManager implements BrowserManager {
     return this.browser;
   }
 
-  async getContext(accountId: string): Promise<BrowserContext> {
+  async getContext(accountId: string, options?: { headless?: boolean; cookies?: any[] }): Promise<BrowserContext> {
     this.lastUsed.set(accountId, Date.now());
 
     if (this.contexts.has(accountId)) {
@@ -45,17 +47,25 @@ export class PlaywrightBrowserManager implements BrowserManager {
       return ctx;
     }
 
-    // Launch a new BrowserContext using persistent context
-    // This allows automatique saving of cookies, localStorage, session, cache, etc.
-    const accountProfilePath = path.join(this.profileBasePath, accountId);
-    
-    // We use launchPersistentContext instead of browser.newContext if we want separate profiles 
-    // that auto-persist state to the disk, which is exactly what "profiles/" requires.
-    const context = await chromium.launchPersistentContext(accountProfilePath, {
-      headless: true,
-      viewport: { width: 1280, height: 800 },
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    });
+    let context: BrowserContext;
+
+    if (options?.cookies && options.cookies.length > 0) {
+      console.log(`[BrowserManager] Launching clean context and injecting ${options.cookies.length} cookies for account: ${accountId}`);
+      const browser = await this.getBrowser();
+      context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      });
+      await context.addCookies(options.cookies);
+    } else {
+      console.log(`[BrowserManager] Launching persistent context for account: ${accountId}`);
+      const accountProfilePath = path.join(this.profileBasePath, accountId);
+      context = await chromium.launchPersistentContext(accountProfilePath, {
+        headless: options?.headless ?? true,
+        viewport: { width: 1280, height: 800 },
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      });
+    }
 
     // Listen to close/crash events
     context.on('close', () => {

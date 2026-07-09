@@ -19,6 +19,8 @@ export interface PublishTask {
   errorMessage?: string;
   createdAt: Date;
   updatedAt: Date;
+  /** 跳过 AI 润色和 SEO 优化，直接从文章库发布 */
+  skipAI?: boolean;
 }
 
 export interface Scheduler {
