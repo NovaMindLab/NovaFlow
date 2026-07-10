@@ -4,6 +4,11 @@ import { Account } from '../../core/interfaces/account.interface';
 import { BrowserManager } from '../../core/interfaces/browser.interface';
 import { SecurityUtils } from '../../common/security';
 
+async function humanDelay(page: any, min: number, max: number): Promise<void> {
+  const delay = Math.floor(Math.random() * (max - min + 1)) + min;
+  await page.waitForTimeout(delay);
+}
+
 export class JuejinPlatformAdapter implements PlatformAdapter {
   platformId = 'juejin';
   private browserManager: BrowserManager;
@@ -40,6 +45,12 @@ export class JuejinPlatformAdapter implements PlatformAdapter {
       }
 
       context = await this.browserManager.getContext(account.id, { cookies });
+      
+      // Grant clipboard permissions for native pasting
+      if (context.grantPermissions) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+      }
+      
       page = await context.newPage();
 
       // ─── Step 1: Navigate ────────────────────────────────────────────────
@@ -51,38 +62,35 @@ export class JuejinPlatformAdapter implements PlatformAdapter {
 
       // Wait for CodeMirror 5 editor to be ready
       await page.waitForSelector('.CodeMirror', { state: 'visible', timeout: 15000 });
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1000);
 
-      // ─── Step 2: Fill Title ──────────────────────────────────────────────
-      console.log('[JuejinAdapter] Filling title...');
+      const isMac = process.platform === 'darwin';
+      const modifier = isMac ? 'Meta' : 'Control';
+
+      // ─── Step 2: Fill Title via Clipboard ────────────────────────────────
+      console.log('[JuejinAdapter] Filling title via native paste...');
       await page.click('input.title-input');
-      await page.fill('input.title-input', article.title);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(300);
+      
+      // Select all and clear
+      await page.keyboard.press(`${modifier}+a`);
+      await page.keyboard.press('Backspace');
+      
+      await page.evaluate((txt: string) => navigator.clipboard.writeText(txt), article.title);
+      await page.keyboard.press(`${modifier}+v`);
+      await page.waitForTimeout(600);
 
-      // ─── Step 3: Fill Content via CodeMirror 5 API ──────────────────────
-      console.log('[JuejinAdapter] Filling content into CodeMirror 5 editor...');
+      // ─── Step 3: Fill Content via Clipboard ──────────────────────────────
+      console.log('[JuejinAdapter] Filling content into CodeMirror 5 editor via native paste...');
       const content = article.markdown || article.content || '';
-
-      const filled = await page.evaluate((text: string) => {
-        const cmEl = document.querySelector('.CodeMirror') as any;
-        if (!cmEl) return { ok: false, reason: 'no .CodeMirror element' };
-        const cm = cmEl.CodeMirror;
-        if (!cm) return { ok: false, reason: 'no CodeMirror instance' };
-        cm.setValue(text);
-        cm.focus();
-        return { ok: true, length: cm.getValue().length };
-      }, content);
-
-      console.log(`[JuejinAdapter] CodeMirror fill result: ${JSON.stringify(filled)}`);
-
-      if (!filled.ok) {
-        console.warn('[JuejinAdapter] CM API failed, using keyboard fallback...');
-        await page.click('.bytemd-editor');
-        await page.keyboard.press('Control+a');
-        await page.waitForTimeout(200);
-        await page.keyboard.type(content.substring(0, 3000), { delay: 3 });
-      }
-      await page.waitForTimeout(800);
+      
+      await page.click('.CodeMirror');
+      await page.waitForTimeout(300);
+      
+      await page.evaluate((txt: string) => navigator.clipboard.writeText(txt), content);
+      await page.keyboard.press(`${modifier}+v`);
+      
+      await page.waitForTimeout(1200);
 
       // ─── Step 4: Open publish panel ──────────────────────────────────────
       console.log('[JuejinAdapter] Opening publish settings panel...');
@@ -114,7 +122,9 @@ export class JuejinPlatformAdapter implements PlatformAdapter {
           const catEl = page.locator(sel).first();
           if (await catEl.isVisible().catch(() => false)) {
             await catEl.scrollIntoViewIfNeeded();
-            await catEl.click();
+            await catEl.hover();
+            await humanDelay(page, 200, 500);
+            await catEl.click({ force: true });
             catClicked = true;
             console.log(`[JuejinAdapter] Category clicked: ${sel}`);
             break;
@@ -154,8 +164,10 @@ export class JuejinPlatformAdapter implements PlatformAdapter {
 
         for (let i = 0; i < inputBoxes.length && !tagAdded; i++) {
           const box = inputBoxes[i];
+          await page.mouse.move(box.x, box.y, { steps: 5 });
+          await humanDelay(page, 100, 300);
           await page.mouse.click(box.x, box.y);
-          await page.waitForTimeout(600);
+          await page.waitForTimeout(800);
 
           const dropdownDisplay: string = await page.evaluate(() => {
             const el = document.querySelector('.byte-select-dropdown.tag-select-add-margin');
@@ -190,8 +202,10 @@ export class JuejinPlatformAdapter implements PlatformAdapter {
       // ─── Step 8: Click confirm publish ──────────────────────────────────
       console.log('[JuejinAdapter] Clicking confirm publish...');
       await confirmBtn.scrollIntoViewIfNeeded();
-      await confirmBtn.click();
-      await page.waitForTimeout(2000);
+      await confirmBtn.hover();
+      await humanDelay(page, 800, 2000); // Wait like a human before submission
+      await confirmBtn.click({ force: true });
+      await page.waitForTimeout(3000);
 
       // Detect validation errors immediately
       const errorToast: string = await page.evaluate(() => {

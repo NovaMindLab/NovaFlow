@@ -4,6 +4,32 @@ import { Account } from '../../core/interfaces/account.interface';
 import { BrowserManager } from '../../core/interfaces/browser.interface';
 import { SecurityUtils } from '../../common/security';
 
+/**
+ * Human-like random delay between min and max milliseconds.
+ * Simulates natural pauses in human interaction to avoid bot detection.
+ */
+async function humanDelay(page: any, min: number, max: number): Promise<void> {
+  const ms = Math.floor(Math.random() * (max - min + 1)) + min;
+  await page.waitForTimeout(ms);
+}
+
+/**
+ * Type text character by character with randomized delays to simulate human typing.
+ * This is CRITICAL for Toutiao - paste injection triggers their bot detection (code 7050).
+ * Only keyboard.type() passes their anti-bot checks.
+ */
+async function humanType(page: any, text: string, chunkSize = 1): Promise<void> {
+  // For very long texts, type in chunks to avoid timeout but still trigger key events
+  for (let i = 0; i < text.length; i += chunkSize) {
+    const chunk = text.substring(i, i + chunkSize);
+    await page.keyboard.type(chunk, { delay: Math.floor(Math.random() * 60) + 20 });
+    // Occasional longer pauses simulating thinking
+    if (Math.random() < 0.05) {
+      await humanDelay(page, 200, 600);
+    }
+  }
+}
+
 export class ToutiaoPlatformAdapter implements PlatformAdapter {
   platformId = 'toutiao';
   private browserManager: BrowserManager;
@@ -40,63 +66,74 @@ export class ToutiaoPlatformAdapter implements PlatformAdapter {
       }
 
       context = await this.browserManager.getContext(account.id, { cookies });
+      
+      // Grant clipboard permissions for native pasting
+      if (context.grantPermissions) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      }
+
       page = await context.newPage();
 
       // ─── Step 1: Navigate ────────────────────────────────────────────────
       console.log('[ToutiaoAdapter] Navigating to publish page...');
       await page.goto('https://mp.toutiao.com/profile_v4/graphic/publish', {
         waitUntil: 'domcontentloaded',
-        timeout: 25000
+        timeout: 30000
       }).catch(() => {});
 
       // Wait for ProseMirror editor to render
       console.log('[ToutiaoAdapter] Waiting for editor to load...');
       await page.waitForSelector('.ProseMirror[contenteditable="true"]', { state: 'visible', timeout: 15000 });
-      await page.waitForTimeout(800);
+      await humanDelay(page, 1500, 2500); // Human pause after page load
 
-      // ─── CRITICAL: Dismiss AI drawer BEFORE any fill operations ──────────
-      // The .byte-drawer-mask overlay covers the entire editor and intercepts
-      // ALL pointer events. Must hide it via JS before we can interact with editors.
+      // ─── CRITICAL: Dismiss AI drawer ──────────────────────────────────────
+      // The AI assistant panel covers part of the editor. Close it via button or JS.
       console.log('[ToutiaoAdapter] Dismissing AI assistant drawer...');
-      const drawerHidden = await page.evaluate(() => {
-        const mask = document.querySelector('.byte-drawer-mask') as HTMLElement;
-        const drawer = document.querySelector('.ai-assistant-drawer') as HTMLElement;
-        if (mask) mask.style.display = 'none';
-        if (drawer) drawer.style.display = 'none';
-        return !!(mask || drawer);
-      });
-      console.log(`[ToutiaoAdapter] AI drawer hidden: ${drawerHidden}`);
-      await page.waitForTimeout(200);
+      try {
+        // Try clicking the close (X) button first
+        const closeBtn = page.locator('.ai-assistant-drawer .byte-icon-close, .ai-assistant-drawer [class*="close"]').first();
+        if (await closeBtn.isVisible({ timeout: 2000 })) {
+          await closeBtn.click();
+          console.log('[ToutiaoAdapter] AI drawer closed via button.');
+        } else {
+          throw new Error('no close button');
+        }
+      } catch {
+        // Fallback: hide via JS
+        await page.evaluate(() => {
+          const mask = document.querySelector('.byte-drawer-mask') as HTMLElement;
+          const drawer = document.querySelector('.ai-assistant-drawer') as HTMLElement;
+          if (mask) mask.style.display = 'none';
+          if (drawer) drawer.style.display = 'none';
+        });
+        console.log('[ToutiaoAdapter] AI drawer hidden via JS.');
+      }
+      await humanDelay(page, 500, 1000);
 
       // ─── Step 2: Fill Title ──────────────────────────────────────────────
-      // Title is a standard <textarea> element with placeholder containing "标题".
+      // Title is a <textarea>. Use click + keyboard type to simulate human input.
+      // NOTE: Direct value assignment triggers bot detection. Must use keyboard events.
       console.log('[ToutiaoAdapter] Filling title...');
       const titleText = article.title.substring(0, 30);
-      try {
-        const titleTextarea = page.locator('textarea[placeholder*="标题"]').first();
-        await titleTextarea.waitFor({ state: 'visible', timeout: 5000 });
-        await titleTextarea.click();
-        await page.keyboard.press('Control+a');
-        await page.keyboard.press('Delete');
-        await page.keyboard.type(titleText);
-        console.log(`[ToutiaoAdapter] Title typed: "${titleText}"`);
-      } catch (err: any) {
-        console.warn('[ToutiaoAdapter] Title fill error, trying JS fallback:', err.message);
-        await page.evaluate((text: string) => {
-          const textarea = document.querySelector('textarea[placeholder*="标题"]') as HTMLTextAreaElement;
-          if (textarea) {
-            textarea.value = text;
-            textarea.dispatchEvent(new Event('input', { bubbles: true }));
-            textarea.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }, titleText);
-      }
-      await page.waitForTimeout(400);
+      const titleTextarea = page.locator('textarea[placeholder*="标题"]').first();
+      await titleTextarea.waitFor({ state: 'visible', timeout: 5000 });
+      await titleTextarea.click();
+      await humanDelay(page, 300, 700); // Pause before typing
+      // Clear existing content
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Delete');
+      await humanDelay(page, 200, 400);
+      // Type title character by character
+      await humanType(page, titleText);
+      console.log(`[ToutiaoAdapter] Title typed: "${titleText}"`);
+      await humanDelay(page, 800, 1500); // Pause after typing title
 
       // ─── Step 3: Fill Content ────────────────────────────────────────────
-      // Body editor is the single .ProseMirror element on the page.
-      // Use ClipboardEvent + DataTransfer paste to update ProseMirror's document model.
-      console.log('[ToutiaoAdapter] Filling content via paste event...');
+      // CRITICAL: We use native OS clipboard pasting (Meta+V / Control+V).
+      // Fast keyboard.type() gets flagged by Toutiao's anti-bot speed checks (returns 7050).
+      // Synthetic JS ClipboardEvent gets flagged because isTrusted = false.
+      // Native paste generates a trusted event and bypasses speed detection.
+      console.log('[ToutiaoAdapter] Filling content via native clipboard paste...');
       const content = article.content || article.markdown || '';
       const contentText = content
         .replace(/^#{1,6}\s+/gm, '')
@@ -105,163 +142,219 @@ export class ToutiaoPlatformAdapter implements PlatformAdapter {
         .replace(/`([^`]+)`/g, '$1')
         .replace(/!\[.*?\]\(.*?\)/g, '')
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
         .substring(0, 9000);
 
-      try {
-        const bodyEditor = page.locator('.ProseMirror[contenteditable="true"]').first();
-        await bodyEditor.waitFor({ state: 'visible', timeout: 5000 });
-        await bodyEditor.click();
-        await page.keyboard.press('Control+a');
-        await page.keyboard.press('Delete');
-        await page.waitForTimeout(150);
+      const bodyEditor = page.locator('.ProseMirror[contenteditable="true"]').first();
+      await bodyEditor.waitFor({ state: 'visible', timeout: 5000 });
+      await bodyEditor.click();
+      await humanDelay(page, 400, 800);
+      // Clear existing content
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Delete');
+      await humanDelay(page, 200, 400);
 
-        // Dispatch ClipboardEvent — ProseMirror listens to 'paste' and parses the DataTransfer
-        const pasteDone = await page.evaluate((text: string) => {
-          const bodyEl = document.querySelector('.ProseMirror[contenteditable="true"]') as HTMLElement;
-          if (!bodyEl) return false;
-          bodyEl.focus();
-          const dt = new DataTransfer();
-          dt.setData('text/plain', text);
-          dt.setData('text/html', `<p>${text.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br/>')}</p>`);
-          bodyEl.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-          return true;
-        }, contentText);
-
-        console.log(`[ToutiaoAdapter] Content paste dispatched: ${pasteDone}, chars: ${contentText.length}`);
-      } catch (err: any) {
-        console.warn('[ToutiaoAdapter] Content paste failed:', err.message);
+      // Write text to clipboard via page context
+      await page.evaluate((text: string) => navigator.clipboard.writeText(text), contentText);
+      await humanDelay(page, 200, 500);
+      
+      // Trigger native paste
+      const isMac = process.platform === 'darwin';
+      if (isMac) {
+        await page.keyboard.press('Meta+v');
+      } else {
+        await page.keyboard.press('Control+v');
       }
-      await page.waitForTimeout(800);
+      console.log(`[ToutiaoAdapter] Content pasted: ${contentText.length} chars`);
+      await humanDelay(page, 2500, 3500); // Wait for the editor to render the paste and JS to catch up
 
       // ─── Step 4: Cover ───────────────────────────────────────────────────
       // Select "无封面" to avoid needing to upload an image.
-      // Scroll down first so the radio options are visible, then click the visible span.
+      // Scroll down so the radio options become visible, then click the span text.
       console.log('[ToutiaoAdapter] Setting cover to 无封面...');
       try {
-        await page.evaluate(() => window.scrollTo(0, 800));
-        await page.waitForTimeout(300);
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await humanDelay(page, 500, 1000);
 
         const noCoverSpan = page.locator('.byte-radio-inner-text', { hasText: '无封面' }).first();
+        await noCoverSpan.waitFor({ state: 'visible', timeout: 5000 });
         await noCoverSpan.click({ force: true });
         console.log('[ToutiaoAdapter] Selected 无封面 successfully.');
       } catch (err: any) {
         console.warn('[ToutiaoAdapter] Cover selection failed, skipping:', err.message);
       }
-      await page.waitForTimeout(300);
+      await humanDelay(page, 800, 1500);
 
-      // Listen for network publish response as the ultimate success detection
+      // ─── Step 5: Wait for auto-save to succeed ───────────────────────────
+      // After typing, Toutiao auto-saves the draft. We MUST wait for it to
+      // succeed before clicking publish. The footer shows "草稿保存中..." then
+      // "草稿已保存" or similar when done.
+      console.log('[ToutiaoAdapter] Waiting for auto-save to complete...');
+      let autoSaveOk = false;
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const saveText: string = await page.evaluate(() => {
+          const span = document.querySelector('.footer-tip-save') as HTMLElement;
+          return span ? span.innerText || span.textContent || '' : '';
+        });
+        if (saveText.includes('已保存') || saveText.includes('已自动保存') || saveText === '') {
+          console.log(`[ToutiaoAdapter] Auto-save status OK: "${saveText}"`);
+          autoSaveOk = true;
+          break;
+        }
+        console.log(`[ToutiaoAdapter] Auto-save pending (attempt ${attempt + 1}): "${saveText}"`);
+        await humanDelay(page, 2000, 3000);
+      }
+      if (!autoSaveOk) {
+        console.warn('[ToutiaoAdapter] Auto-save did not confirm success, proceeding anyway...');
+      }
+      await humanDelay(page, 1000, 2000); // Extra pause before clicking publish
+
+      // ─── Step 6: Listen for network publish response ─────────────────────
+      // Set up response interceptor BEFORE clicking publish
       let publishResponseOk = false;
       let publishErrorMsg = '';
       page.on('response', async (res: any) => {
         if (res.url().includes('/mp/agw/article/publish') && res.request().method() === 'POST') {
           try {
             const text = await res.text();
-            console.log(`[ToutiaoAdapter] Network publish response: ${res.status()}, Body: ${text}`);
+            console.log(`[ToutiaoAdapter] Network publish response: ${res.status()}, Body: ${text.substring(0, 300)}`);
             const body = JSON.parse(text);
-            if (body.code === 0 || body.err_no === 0 || body.message === 'success') {
+            // code=0 or err_no=0 means success
+            if (body.code === 0 || body.err_no === 0) {
               publishResponseOk = true;
+              console.log('[ToutiaoAdapter] Publish API returned SUCCESS (code=0).');
             } else {
               publishErrorMsg = body.message || body.reason || 'backend validation failed';
+              console.warn(`[ToutiaoAdapter] Publish API returned error: ${publishErrorMsg}`);
             }
           } catch (err: any) {
-            console.warn('[ToutiaoAdapter] Failed to parse publish response body:', err.message);
+            console.warn('[ToutiaoAdapter] Failed to parse publish response:', err.message);
           }
         }
       });
 
-      // ─── Step 5: Click Publish button ────────────────────────────────────
-      // Button class confirmed from error log: "publish-btn publish-btn-last"
-      // Use JS .click() to bypass any remaining overlay interception
+      // ─── Step 7: Click Publish button ────────────────────────────────────
+      // Confirmed buttons from flow analysis:
+      //   "确认发布" → .publish-btn-last (primary button)
+      //   "预览"     → .publish-btn (secondary button)
+      // Note: sometimes it says "预览并发布", which opens a preview modal, and we MUST click "确认发布" afterwards!
       console.log('[ToutiaoAdapter] Clicking publish button...');
+
+      // Human-like: move mouse over the button area before clicking
+      await humanDelay(page, 500, 1200);
+
       let publishClicked = false;
       try {
-        const publishBtn = page.locator('button.publish-btn-last, button.publish-btn, button:has-text("预览并发布"), button:has-text("发布")').last();
+        // Target "确认发布" or "预览并发布" or any primary publish button
+        const publishBtn = page.locator('button.publish-btn-last').first();
         await publishBtn.waitFor({ state: 'visible', timeout: 5000 });
+        await publishBtn.hover(); // Move mouse over button first (human-like)
+        await humanDelay(page, 200, 500);
         await publishBtn.click({ force: true });
         publishClicked = true;
-        console.log('[ToutiaoAdapter] Publish button clicked via Playwright locator (trusted event).');
+        console.log('[ToutiaoAdapter] Primary Publish button clicked.');
+
+        // Wait to see if a second "确认发布" button appears (e.g. at the bottom of the screen after preview mode)
+        await humanDelay(page, 1500, 2500);
+        try {
+          const confirmBtn = page.locator('button', { hasText: '确认发布' }).last();
+          await confirmBtn.waitFor({ state: 'visible', timeout: 5000 });
+          console.log('[ToutiaoAdapter] Second "确认发布" button detected! Clicking it...');
+          await confirmBtn.hover();
+          await humanDelay(page, 200, 500);
+          await confirmBtn.click({ force: true });
+          console.log('[ToutiaoAdapter] Second "确认发布" button clicked.');
+        } catch {
+          console.log('[ToutiaoAdapter] No second "确认发布" button appeared.');
+        }
       } catch (clickErr: any) {
-        console.warn('[ToutiaoAdapter] Playwright click failed, trying JS fallback:', clickErr.message);
-        const sel = await page.evaluate(() => {
-          const selectors = ['.publish-btn-last', '.publish-btn', 'button.byte-btn-primary'];
-          for (const s of selectors) {
-            const btn = document.querySelector(s) as HTMLElement;
-            if (btn) { btn.click(); return s; }
+        console.warn('[ToutiaoAdapter] Primary button click failed, trying fallbacks:', clickErr.message);
+        // Fallback: try other selectors
+        const selectors = ['button:has-text("确认发布")', 'button:has-text("发布")', '.publish-btn-last'];
+        for (const sel of selectors) {
+          try {
+            const btn = page.locator(sel).last();
+            if (await btn.isVisible({ timeout: 2000 })) {
+              await btn.hover();
+              await humanDelay(page, 200, 400);
+              await btn.click({ force: true });
+              publishClicked = true;
+              console.log(`[ToutiaoAdapter] Publish button clicked via: ${sel}`);
+              break;
+            }
+          } catch { /* try next */ }
+        }
+        // Last resort: JS click
+        if (!publishClicked) {
+          const sel = await page.evaluate(() => {
+            const selectors = ['.publish-btn-last', '.publish-btn', 'button.byte-btn-primary'];
+            for (const s of selectors) {
+              const btn = document.querySelector(s) as HTMLElement;
+              if (btn) { btn.click(); return s; }
+            }
+            return null;
+          });
+          if (sel) {
+            publishClicked = true;
+            console.log(`[ToutiaoAdapter] Publish button JS-clicked: ${sel}`);
           }
-          return null;
-        });
-        if (sel) {
-          publishClicked = true;
-          console.log(`[ToutiaoAdapter] Publish button JS-clicked: ${sel}`);
         }
       }
 
       if (!publishClicked) {
-        throw new Error('Could not find publish button.');
+        throw new Error('Could not find or click publish button.');
       }
 
-      await page.waitForTimeout(4000);
+      // Wait for the publish response and any page transitions
+      await humanDelay(page, 4000, 6000);
 
-      // ─── Step 6: Detect result ────────────────────────────────────────────
+      // ─── Step 8: Detect result ────────────────────────────────────────────
       console.log('[ToutiaoAdapter] Detecting publish result...');
 
-      // If the network response was OK, it's a success
+      // Primary check: network response code
       if (publishResponseOk) {
         console.log('[ToutiaoAdapter] Publish confirmed successful via network response!');
         return { success: true, publishUrl: page.url(), timestamp: new Date() };
       }
 
       if (publishErrorMsg) {
-        console.error(`[ToutiaoAdapter] Publish failed with backend error: ${publishErrorMsg}`);
         throw new Error(`Toutiao validation failed: ${publishErrorMsg}`);
       }
 
-      // Check for validation errors
-      const errorMsg: string = await page.evaluate(() => {
-        const selectors = ['.publish-error', '.tips-error', '[class*="error-msg"]', '.byte-message-error'];
+      // Secondary check: toast message
+      const toastText: string = await page.evaluate(() => {
+        const selectors = [
+          '.byte-message-success',
+          '.byte-message-error',
+          '[class*="message-success"]',
+          '[class*="toast"]'
+        ];
         for (const sel of selectors) {
           const el = document.querySelector(sel) as HTMLElement;
-          if (el && window.getComputedStyle(el).display !== 'none' && el.textContent?.trim()) {
-            return el.textContent.trim().substring(0, 100);
-          }
+          if (el && el.textContent?.trim()) return el.textContent.trim().substring(0, 100);
         }
         return '';
       });
-      if (errorMsg) {
-        console.error(`[ToutiaoAdapter] Publish error: ${errorMsg}`);
-        throw new Error(`Toutiao validation failed: ${errorMsg}`);
+
+      if (toastText.includes('成功') || toastText.includes('提交')) {
+        console.log(`[ToutiaoAdapter] Publish confirmed via toast: "${toastText}"`);
+        return { success: true, publishUrl: page.url(), timestamp: new Date() };
       }
 
-      // Wait for redirect to articles list or success page
-      let publishUrl = '';
-      try {
-        await page.waitForURL(
-          /mp\.toutiao\.com\/profile_v4\/(graphic\/articles|content\/manage|graphic\/published)/,
-          { timeout: 10000 }
-        );
-        publishUrl = page.url();
-      } catch {
-        const currentUrl = page.url();
-        // Check if URL has changed from the publish page
-        if (!currentUrl.includes('/graphic/publish')) {
-          publishUrl = currentUrl;
-          console.log(`[ToutiaoAdapter] URL left publish page: ${currentUrl}`);
-        } else {
-          // Check for success dialog
-          const successText: string = await page.evaluate(() => {
-            const el = document.querySelector('[class*="success"], .byte-modal, [class*="dialog"]') as HTMLElement;
-            return el ? el.textContent?.trim().substring(0, 80) ?? '' : '';
-          });
-          if (successText.includes('成功') || successText.includes('发布') || publishResponseOk) {
-            publishUrl = currentUrl;
-          } else {
-            throw new Error(`Still on publish page after click. May have failed.`);
-          }
-        }
+      if (toastText.includes('失败') || toastText.includes('错误')) {
+        throw new Error(`Toutiao toast error: ${toastText}`);
       }
 
-      console.log(`[ToutiaoAdapter] Published! URL: ${publishUrl}`);
-      return { success: true, publishUrl, timestamp: new Date() };
+      // Tertiary: URL change check
+      const currentUrl = page.url();
+      if (!currentUrl.includes('/graphic/publish')) {
+        console.log(`[ToutiaoAdapter] Page navigated to: ${currentUrl}`);
+        return { success: true, publishUrl: currentUrl, timestamp: new Date() };
+      }
+
+      // If we get here, we are unsure of the result
+      throw new Error('Publish result uncertain. Page still on publish URL. Manual verification required.');
 
     } catch (error: any) {
       console.error('[ToutiaoAdapter] Automation failed:', error.message);

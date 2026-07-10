@@ -4,163 +4,368 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NovaFlow AI Publisher Console</title>
+  <!-- Premium Font Families -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
   <style>
     :root {
-      --bg-gradient: radial-gradient(circle at center, #1b1d30 0%, #0d0e17 100%);
-      --glass-bg: rgba(255, 255, 255, 0.03);
-      --glass-border: rgba(255, 255, 255, 0.08);
-      --glass-hover: rgba(255, 255, 255, 0.06);
+      --bg-app: #0d0f1a;
+      --bg-sidebar: #07080e;
+      --bg-nav: #040508;
+      --bg-panel: rgba(255, 255, 255, 0.02);
       
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.15);
+      
+      --accent-primary: #7c7fff;
       --accent-toutiao: #ff4d4f;
-      --accent-juejin: #1890ff;
+      --accent-juejin: #1e80ff;
       --accent-success: #52c41a;
       
-      --text-main: #f0f1f5;
-      --text-muted: #8c90a6;
-      --font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --text-main: #f3f4f6;
+      --text-muted: #8e92a8;
+      --text-dark: #4e526d;
+      
+      --font-outfit: 'Outfit', sans-serif;
+      --font-inter: 'Inter', sans-serif;
+      --titlebar-height: 38px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      user-select: none;
     }
 
     body {
-      background: var(--bg-gradient);
+      background-color: var(--bg-app);
       color: var(--text-main);
-      font-family: var(--font-family);
-      min-height: 100vh;
-      overflow-x: hidden;
-      padding: 1.5rem;
+      font-family: var(--font-inter);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scrollbars customization for app layout */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* ==========================================
+       1. App Title Bar Simulation
+       ========================================== */
+    .app-titlebar {
+      height: var(--titlebar-height);
+      background-color: var(--bg-nav);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      flex-shrink: 0;
+    }
+
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .titlebar-logo {
+      font-size: 0.95rem;
+    }
+
+    .titlebar-title {
+      font-family: var(--font-outfit);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #ffffff 40%, #a3a6ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .titlebar-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(82, 196, 26, 0.08);
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+      border: 1px solid rgba(82, 196, 26, 0.15);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background-color: var(--accent-success);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.6; }
+      50% { opacity: 1; }
+      100% { opacity: 0.6; }
+    }
+
+    .titlebar-right {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .window-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      cursor: pointer;
+      opacity: 0.75;
+      transition: opacity 0.15s ease;
+    }
+
+    .window-btn:hover {
+      opacity: 1;
+    }
+
+    .window-close { background-color: #ff5f56; }
+    .window-minimize { background-color: #ffbd2e; }
+    .window-maximize { background-color: #27c93f; }
+
+    /* ==========================================
+       2. Main App Shell Layout
+       ========================================== */
+    .app-shell {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      background-color: var(--bg-app);
+    }
+
+    /* Slim Left Navigation Bar */
+    .app-nav {
+      width: 68px;
+      background-color: var(--bg-nav);
+      border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
       align-items: center;
+      padding: 1.2rem 0;
+      gap: 1.5rem;
+      flex-shrink: 0;
     }
 
-    /* Container */
-    .container {
-      width: 100%;
-      max-width: 1350px;
+    .nav-item {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-    }
-
-    /* Header */
-    header {
-      text-align: center;
-      margin-bottom: 0.2rem;
-    }
-
-    h1 {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #ffffff 30%, #a3a6ff 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 0.2rem;
-    }
-
-    .subtitle {
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
       color: var(--text-muted);
-      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
     }
 
-    /* Three-Column Grid Layout */
-    .grid {
+    .nav-item:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-item.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #7c7fff 0%, #6366f1 100%);
+      box-shadow: 0 4px 15px rgba(124, 127, 255, 0.35);
+    }
+
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 25%;
+      width: 4px;
+      height: 50%;
+      background-color: #ffffff;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .nav-tooltip {
+      position: absolute;
+      left: 78px;
+      background-color: #161824;
+      color: #ffffff;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      border: 1px solid var(--border-color);
+      z-index: 100;
+    }
+
+    .nav-item:hover .nav-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Main Workspace Views Container */
+    .app-workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .app-view {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      overflow: hidden;
+    }
+
+    .app-view.active {
+      display: flex;
+    }
+
+    /* ==========================================
+       3. View: Write & Preview
+       ========================================== */
+    .write-view-layout {
+      width: 100%;
+      height: 100%;
       display: grid;
-      grid-template-columns: 280px 1fr 310px;
-      gap: 1.2rem;
-      align-items: start;
+      grid-template-columns: 290px 1fr;
+      overflow: hidden;
+      transition: all 0.3s ease;
     }
 
-    @media (max-width: 1024px) {
-      .grid {
-        grid-template-columns: 1fr 1fr;
-      }
-      .sidebar-panel {
-        grid-column: span 2;
+    @media (max-width: 1000px) {
+      .write-view-layout {
+        grid-template-columns: 240px 1fr;
       }
     }
 
     @media (max-width: 768px) {
-      .grid {
+      .write-view-layout {
         grid-template-columns: 1fr;
+        grid-template-rows: 200px 1fr;
       }
-      .sidebar-panel, .console-panel, .preview-panel {
-        grid-column: span 1;
+      .sub-sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-color);
+        padding: 0.8rem !important;
+        gap: 0.6rem !important;
       }
     }
 
-    /* Cards Styles (Glassmorphism) */
-    .card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+    /* Sub-sidebar for article list */
+    .sub-sidebar {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
       padding: 1.2rem;
-      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-      position: relative;
+      gap: 1rem;
       overflow: hidden;
     }
 
-    .card:hover {
-      border-color: rgba(255, 255, 255, 0.15);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-    }
-
-    /* Left Sidebar: Article Library */
-    .sidebar-panel {
+    .sidebar-title-area {
       display: flex;
-      flex-direction: column;
-      gap: 0.8rem;
-      height: 610px;
-    }
-
-    .sidebar-header {
-      font-weight: 700;
-      font-size: 1.05rem;
-      color: #a3a6ff;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      padding-bottom: 0.5rem;
-      display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.2rem;
+    }
+
+    .sidebar-title {
+      font-family: var(--font-outfit);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #a3a6ff;
+      letter-spacing: 0.5px;
     }
 
     .sidebar-count {
       font-size: 0.72rem;
-      background: rgba(163, 166, 255, 0.15);
-      padding: 0.1rem 0.4rem;
-      border-radius: 10px;
+      background: rgba(163, 166, 255, 0.12);
+      color: #a3a6ff;
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      font-weight: 600;
     }
 
+    /* Search Input */
+    .search-container {
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.5rem 0.6rem 0.5rem 2rem;
+      color: var(--text-main);
+      font-size: 0.8rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: rgba(124, 127, 255, 0.4);
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Sidebar Article List */
     .article-list {
       flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 0.6rem;
-      padding-right: 0.2rem;
-    }
-
-    /* Custom scrollbar for glassmorphism */
-    .article-list::-webkit-scrollbar, .article-body-preview::-webkit-scrollbar, .terminal-body::-webkit-scrollbar {
-      width: 4px;
-    }
-    .article-list::-webkit-scrollbar-thumb, .article-body-preview::-webkit-scrollbar-thumb, .terminal-body::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
     }
 
     .article-item {
       background: rgba(255, 255, 255, 0.015);
-      border: 1px solid rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.03);
       border-radius: 10px;
-      padding: 0.7rem;
+      padding: 0.8rem;
       cursor: pointer;
       transition: all 0.2s ease;
       display: flex;
@@ -170,875 +375,1165 @@
 
     .article-item:hover {
       background: rgba(255, 255, 255, 0.04);
-      border-color: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.08);
       transform: translateX(2px);
     }
 
     .article-item.active {
-      background: rgba(163, 166, 255, 0.08);
-      border-color: rgba(163, 166, 255, 0.25);
+      background: rgba(124, 127, 255, 0.06);
+      border-color: rgba(124, 127, 255, 0.25);
     }
 
     .article-item-title {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
+      line-height: 1.35;
+      color: var(--text-main);
       overflow: hidden;
       text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .article-platform-labels {
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .mini-platform-tag {
+      font-size: 0.58rem;
+      font-weight: 700;
+      padding: 0.05rem 0.25rem;
+      border-radius: 3px;
+    }
+    .mini-platform-tag.toutiao {
+      background: rgba(255, 77, 79, 0.1);
+      color: var(--accent-toutiao);
+      border: 1px solid rgba(255, 77, 79, 0.15);
+    }
+    .mini-platform-tag.juejin {
+      background: rgba(30, 128, 255, 0.1);
+      color: var(--accent-juejin);
+      border: 1px solid rgba(30, 128, 255, 0.15);
     }
 
     .article-item-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
     }
 
     .badge-status {
       padding: 0.1rem 0.35rem;
       border-radius: 4px;
-      font-size: 0.65rem;
+      font-size: 0.6rem;
       font-weight: 700;
     }
-    .status-draft { background: rgba(255,255,255,0.08); color: var(--text-muted); }
-    .status-published { background: rgba(82, 196, 26, 0.15); color: var(--accent-success); }
-    .status-failed { background: rgba(255, 77, 79, 0.15); color: var(--accent-toutiao); }
+    .status-draft { background: rgba(255,255,255,0.05); color: var(--text-muted); }
+    .status-published { background: rgba(82, 196, 26, 0.08); color: #52c41a; }
+    .status-failed { background: rgba(255, 77, 79, 0.08); color: #ff4d4f; }
 
-    /* Center Column: Work Area */
-    .center-col {
-      display: flex;
-      flex-direction: column;
+    /* Right Main Editing & Preview workspace */
+    .editor-workspace {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      padding: 1.2rem;
       gap: 1.2rem;
     }
 
-    /* Prompt Input Panel */
-    .prompt-panel {
+    /* Prompt Input widget (desktop app layout) */
+    .prompt-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.8rem;
+      gap: 0.6rem;
     }
 
-    .prompt-panel-header {
-      font-size: 1rem;
+    .prompt-card-header {
+      font-family: var(--font-outfit);
+      font-size: 0.88rem;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
       color: #a3a6ff;
     }
 
-    .prompt-input-wrapper {
+    .prompt-card-body {
       display: flex;
       gap: 0.8rem;
+      align-items: center;
     }
 
-    textarea.prompt-textarea {
+    @media (max-width: 600px) {
+      .prompt-card-body {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .gui-btn-generate {
+        width: 100%;
+        height: 38px;
+        flex-direction: row !important;
+      }
+      .prompt-textarea {
+        height: 56px;
+      }
+      .editor-workspace {
+        padding: 0.8rem;
+        gap: 0.8rem;
+      }
+    }
+
+    .prompt-textarea {
       flex: 1;
-      height: 54px;
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid var(--glass-border);
+      height: 48px;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 0.6rem;
+      padding: 0.5rem 0.8rem;
       color: var(--text-main);
-      font-family: var(--font-family);
-      font-size: 0.85rem;
+      font-family: var(--font-inter);
+      font-size: 0.82rem;
       resize: none;
       outline: none;
-      transition: border-color 0.2s ease;
+      transition: all 0.2s ease;
     }
 
-    textarea.prompt-textarea:focus {
-      border-color: rgba(163, 166, 255, 0.5);
+    .prompt-textarea:focus {
+      border-color: rgba(124, 127, 255, 0.4);
+      background: rgba(0,0,0,0.3);
     }
 
-    .btn-generate {
+    .gui-btn-generate {
+      height: 48px;
       width: 110px;
-      background: linear-gradient(135deg, #7c7fff 0%, #a3a6ff 100%);
+      background: linear-gradient(135deg, #7c7fff 0%, #6366f1 100%);
       color: #ffffff;
       border: none;
       font-weight: 700;
+      font-size: 0.78rem;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.2rem;
+      gap: 0.15rem;
+      box-shadow: 0 4px 12px rgba(124, 127, 255, 0.25);
       transition: all 0.2s ease;
-      font-size: 0.8rem;
     }
 
-    .btn-generate:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(163, 166, 255, 0.3);
+    .gui-btn-generate:hover:not(:disabled) {
+      box-shadow: 0 6px 16px rgba(124, 127, 255, 0.4);
+      transform: translateY(-1px);
     }
 
-    .btn-generate:disabled {
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-muted);
+    .gui-btn-generate:disabled {
+      background: rgba(255,255,255,0.03);
+      color: var(--text-dark);
+      border: 1px solid var(--border-color);
+      box-shadow: none;
       cursor: not-allowed;
-      border: 1px solid var(--glass-border);
     }
 
-    /* Preview Panel */
-    .preview-panel {
-      height: 290px;
+    /* Previewer card (app style layout) */
+    .preview-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .preview-card-header {
+      height: 46px;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    .preview-card-title {
+      font-family: var(--font-outfit);
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .preview-tabs {
+      display: flex;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border-color);
+      padding: 0.15rem;
+      border-radius: 6px;
+    }
+
+    .tab-btn {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+    }
+
+    .preview-card-body {
+      flex: 1;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
-    .preview-header {
+    .article-viewer-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.2rem;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.6rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      padding-bottom: 0.5rem;
+      flex-direction: column;
+      gap: 0.8rem;
     }
 
-    .preview-title {
-      font-size: 0.95rem;
+    .preview-article-title {
+      font-size: 1.15rem;
       font-weight: 700;
+      color: #ffffff;
+      line-height: 1.4;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+      padding-bottom: 0.6rem;
     }
 
-    .tags {
+    .preview-article-body {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .preview-tags-row {
       display: flex;
-      gap: 0.4rem;
+      gap: 0.35rem;
+      flex-wrap: wrap;
     }
 
-    .tag {
-      background: rgba(163, 166, 255, 0.1);
+    .tag-chip {
+      background: rgba(163, 166, 255, 0.08);
       color: #a3a6ff;
-      padding: 0.15rem 0.4rem;
+      border: 1px solid rgba(163, 166, 255, 0.15);
+      padding: 0.15rem 0.45rem;
       border-radius: 4px;
       font-size: 0.68rem;
       font-weight: 600;
     }
 
-    .article-title-preview {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-      color: #fff;
-    }
-
-    .article-body-preview {
-      flex: 1;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-      overflow-y: auto;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 0.8rem;
+    /* Distribution platform details tab layout */
+    .dist-details-pane {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.03);
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.02);
-    }
-
-    /* Live Terminal Console */
-    .console-panel {
-      background: #06070d;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
+      margin: 1.2rem;
       padding: 1rem;
-      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
     }
 
-    .console-header {
+    .dist-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-family: 'Courier New', Courier, monospace;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      padding-bottom: 0.6rem;
+    }
+
+    .dist-row:last-child {
+      border: none;
+      padding-bottom: 0;
+    }
+
+    /* Quick Publication Action bar inside Previewer */
+    .preview-actions-bar {
+      height: 48px;
+      border-top: 1px solid var(--border-color);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      background-color: rgba(0,0,0,0.15);
+      gap: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    .mini-pub-btn {
+      padding: 0.35rem 0.8rem;
+      border-radius: 6px;
+      font-weight: 600;
       font-size: 0.72rem;
-      color: #555870;
-      margin-bottom: 0.6rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-      padding-bottom: 0.4rem;
-    }
-
-    .terminal-dots {
-      display: flex;
-      gap: 0.3rem;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
-    .dot-red { background: #ff5f56; }
-    .dot-yellow { background: #ffbd2e; }
-    .dot-green { background: #27c93f; }
-
-    .terminal-body {
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 0.72rem;
-      color: #a6accd;
-      height: 140px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-
-    .log-line {
-      line-height: 1.3;
-      display: flex;
-      gap: 0.4rem;
-    }
-
-    .log-time {
-      color: #4a4e69;
-    }
-
-    .log-system { color: #a6accd; }
-    .log-success { color: #27c93f; }
-    .log-warning { color: #ffbd2e; }
-    .log-error { color: #ff5f56; }
-
-    .cursor {
-      display: inline-block;
-      width: 6px;
-      height: 12px;
-      background: #a6accd;
-      animation: blink 1s step-end infinite;
-      vertical-align: middle;
-    }
-
-    @keyframes blink {
-      from, to { background: transparent }
-      50% { background: #a6accd }
-    }
-
-    /* Right Column: Platform Side Panel */
-    .platform-col {
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-      height: 610px;
-    }
-
-    /* Card platform specific glowing indicators */
-    .card.toutiao::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 4px;
-      background: var(--accent-toutiao);
-    }
-    .card.juejin::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 4px;
-      background: var(--accent-juejin);
-    }
-
-    .card.toutiao:hover { box-shadow: 0 8px 24px rgba(255, 77, 79, 0.15); }
-    .card.juejin:hover { box-shadow: 0 8px 24px rgba(24, 144, 255, 0.15); }
-
-    /* Platform Header */
-    .platform-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.8rem;
-    }
-
-    .platform-info {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-
-    .platform-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.25rem;
-      border: 1px solid var(--glass-border);
-    }
-
-    .platform-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-    }
-
-    .platform-badge {
-      padding: 0.15rem 0.4rem;
-      border-radius: 20px;
-      font-size: 0.65rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-      border: 1px solid transparent;
-    }
-
-    .platform-badge.expired {
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-muted);
-      border-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .platform-badge.valid {
-      background: rgba(82, 196, 26, 0.1);
-      color: var(--accent-success);
-      border-color: rgba(82, 196, 26, 0.2);
-    }
-
-    .status-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
-    .platform-badge.valid .status-dot {
-      background: var(--accent-success);
-      box-shadow: 0 0 8px var(--accent-success);
-    }
-
-    /* Platform User Details */
-    .user-profile {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      margin-bottom: 0.8rem;
-      background: rgba(0, 0, 0, 0.15);
-      padding: 0.5rem 0.6rem;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.02);
-    }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid rgba(255, 255, 255, 0.1);
-      background: #252636;
-    }
-
-    .avatar-placeholder {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .user-details {
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-    }
-
-    .username {
-      font-weight: 600;
-      font-size: 0.85rem;
-    }
-
-    .login-time {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    /* Buttons */
-    .btn-group {
-      display: flex;
-      gap: 0.6rem;
-    }
-
-    .btn {
-      flex: 1;
-      padding: 0.55rem 0.8rem;
-      border-radius: 8px;
-      border: 1px solid var(--glass-border);
-      font-weight: 600;
-      font-size: 0.78rem;
+      border: 1px solid var(--border-color);
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 0.3rem;
       transition: all 0.2s ease;
-      font-family: var(--font-family);
+      font-family: var(--font-inter);
+    }
+    
+    .mini-pub-btn.toutiao { background-color: var(--accent-toutiao-bg); color: var(--accent-toutiao); border-color: rgba(255, 77, 79, 0.2); }
+    .mini-pub-btn.toutiao:hover:not(:disabled) { background-color: rgba(255, 77, 79, 0.2); }
+    .mini-pub-btn.juejin { background-color: var(--accent-juejin-bg); color: var(--accent-juejin); border-color: rgba(30, 128, 255, 0.2); }
+    .mini-pub-btn.juejin:hover:not(:disabled) { background-color: rgba(30, 128, 255, 0.2); }
+    .mini-pub-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ==========================================
+       4. View: Accounts Management
+       ========================================== */
+    .accounts-view-layout {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      background-color: var(--bg-app);
+      overflow-y: auto;
     }
 
-    .btn-primary {
-      background: rgba(255, 255, 255, 0.9);
-      color: #0b0c16;
-      border-color: transparent;
+    .accounts-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2rem;
+      width: 100%;
+      max-width: 800px;
     }
 
-    .btn-primary:hover:not(:disabled) {
-      background: #ffffff;
-      transform: translateY(-1px);
+    .account-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
     }
 
-    .btn-secondary {
+    .account-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+    }
+    .account-card.toutiao::before { background: var(--accent-toutiao); }
+    .account-card.juejin::before { background: var(--accent-juejin); }
+
+    .account-card:hover {
+      border-color: rgba(255,255,255,0.15);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      transform: translateY(-2px);
+    }
+
+    .account-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .account-platform-info {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .account-platform-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      border: 1px solid var(--border-color);
+    }
+    .account-card.toutiao .account-platform-logo { color: var(--accent-toutiao); }
+    .account-card.juejin .account-platform-logo { color: var(--accent-juejin); }
+
+    .account-platform-name {
+      font-family: var(--font-outfit);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .account-badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      border: 1px solid transparent;
+    }
+
+    .account-badge.expired {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      border-color: var(--border-color);
+    }
+
+    .account-badge.valid {
+      background: rgba(82, 196, 26, 0.08);
+      color: #52c41a;
+      border-color: rgba(82, 196, 26, 0.2);
+    }
+
+    .account-badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dark);
+    }
+    .account-badge.valid .account-badge-dot {
+      background: #52c41a;
+      box-shadow: 0 0 6px #52c41a;
+    }
+
+    .account-profile-widget {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(0, 0, 0, 0.15);
+      padding: 0.6rem 0.8rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    .account-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .account-avatar-placeholder {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      color: var(--text-dark);
+      border: 1px dashed var(--border-color);
+    }
+
+    .account-profile-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .account-username-text {
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .account-logintime-text {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .account-action-btn {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
       background: rgba(255, 255, 255, 0.03);
       color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      font-family: var(--font-inter);
     }
 
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--glass-hover);
-      border-color: rgba(255, 255, 255, 0.15);
+    .account-action-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.15);
     }
 
-    .btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
+    /* ==========================================
+       5. View: Terminal Console Log
+       ========================================== */
+    .console-view-layout {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      background-color: #040509;
+      overflow: hidden;
+    }
+
+    .full-console-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 1.2rem;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.95);
+      overflow: hidden;
+    }
+
+    .full-console-header {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.78rem;
+      color: #4e5270;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .full-terminal-body {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.8rem;
+      color: #a6accd;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
     }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <header>
-    <h1>NovaFlow Console</h1>
-    <div class="subtitle">AI Content Management & Distribution Platform</div>
-  </header>
-
-  <div class="grid">
-    <!-- Left Sidebar: Article Library list -->
-    <div class="card sidebar-panel">
-      <div class="sidebar-header">
-        <span>📚 历史文章库</span>
-        <span class="sidebar-count" id="sidebar-count">0 篇</span>
-      </div>
-      <div class="article-list" id="article-list">
-        <!-- Rendered dynamically -->
-        <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 2rem;">加载文章库中...</div>
+  <!-- 1. App Title Bar (Desktop Style Window decoration) -->
+  <div class="app-titlebar">
+    <div class="titlebar-left">
+      <span class="titlebar-logo">⚡</span>
+      <span class="titlebar-title">NovaFlow AI Publisher</span>
+      <div class="titlebar-status">
+        <div class="status-dot"></div>
+        <span>守护进程连通</span>
       </div>
     </div>
-
-    <!-- Center Column: Writing Area & Preview -->
-    <div class="center-col">
-      <!-- Prompt Input Panel -->
-      <div class="card prompt-panel">
-        <div class="prompt-panel-header">✍️ AI 提示词创作文章</div>
-        <div class="prompt-input-wrapper">
-          <textarea id="prompt-input" class="prompt-textarea" placeholder="输入文章要求（如：'写一篇关于 TypeScript 5.0 装饰器（Decorators）的实战指南，包含代码示例'）..."></textarea>
-          <button class="btn-generate" id="btn-generate" onclick="generateArticle()">
-            <span style="font-size: 1rem;">🪄</span>
-            <span>生成文章</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Article Preview -->
-      <div class="card preview-panel">
-        <div class="preview-header">
-          <div class="preview-title">AI 文章预览区</div>
-          <div class="tags" id="preview-tags">
-            <span class="tag">等待选择</span>
-          </div>
-        </div>
-        <div class="article-title-preview" id="art-title" style="color: var(--text-muted); font-style: italic;">尚未选择或生成内容</div>
-        <div class="article-body-preview" id="art-body" style="color: var(--text-muted); font-style: italic;">
-          请在左侧列表中点击选择一篇历史文章，或在上方提示词框中输入指令生成新文章。生成后的文章会自动存入数据库并在此显示。
-        </div>
-      </div>
-
-      <!-- Live Terminal Log -->
-      <div class="console-panel">
-        <div class="console-header">
-          <div class="terminal-dots">
-            <div class="dot dot-red"></div>
-            <div class="dot dot-yellow"></div>
-            <div class="dot dot-green"></div>
-          </div>
-          <div>novaflow-daemon.log</div>
-        </div>
-        <div class="terminal-body" id="terminal">
-          <div class="log-line">
-            <span class="log-time">[15:27:12]</span>
-            <span class="log-system">[System] NovaFlow Web Console connected.</span>
-          </div>
-          <div class="log-line">
-            <span class="log-time">[15:27:12]</span>
-            <span class="log-system">[System] Loading persistent CMS components...</span>
-          </div>
-          <div class="log-line" id="cursor-line">
-            <span class="cursor"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right Column: Platforms Panel -->
-    <div class="platform-col">
-      <!-- Platform Card: 今日头条 -->
-      <div class="card toutiao" id="card-toutiao">
-        <div class="platform-header">
-          <div class="platform-info">
-            <div class="platform-icon" style="color: var(--accent-toutiao)">📰</div>
-            <div class="platform-title">今日头条</div>
-          </div>
-          <div class="platform-badge expired" id="badge-toutiao">
-            <div class="status-dot"></div>
-            <span id="badge-txt-toutiao">未登录</span>
-          </div>
-        </div>
-
-        <div class="user-profile" id="profile-toutiao">
-          <div class="avatar-placeholder" id="avatar-placeholder-toutiao">👤</div>
-          <div class="user-details">
-            <div class="username" id="username-toutiao">未同步用户信息</div>
-            <div class="login-time" id="logintime-toutiao">上次登录: --</div>
-          </div>
-        </div>
-
-        <div class="btn-group">
-          <button class="btn btn-secondary" onclick="triggerLogin('toutiao')" id="btn-login-toutiao">登录账号</button>
-          <button class="btn btn-primary" onclick="triggerPublish('toutiao')" id="btn-pub-toutiao" disabled>一键发布</button>
-        </div>
-      </div>
-
-      <!-- Platform Card: 掘金 -->
-      <div class="card juejin" id="card-juejin">
-        <div class="platform-header">
-          <div class="platform-info">
-            <div class="platform-icon" style="color: var(--accent-juejin)">🔥</div>
-            <div class="platform-title">掘金</div>
-          </div>
-          <div class="platform-badge expired" id="badge-juejin">
-            <div class="status-dot"></div>
-            <span id="badge-txt-juejin">未登录</span>
-          </div>
-        </div>
-
-        <div class="user-profile" id="profile-juejin">
-          <div class="avatar-placeholder" id="avatar-placeholder-juejin">👤</div>
-          <div class="user-details">
-            <div class="username" id="username-juejin">未同步用户信息</div>
-            <div class="login-time" id="logintime-juejin">上次登录: --</div>
-          </div>
-        </div>
-
-        <div class="btn-group">
-          <button class="btn btn-secondary" onclick="triggerLogin('juejin')" id="btn-login-juejin">登录账号</button>
-          <button class="btn btn-primary" onclick="triggerPublish('juejin')" id="btn-pub-juejin" disabled>一键发布</button>
-        </div>
-      </div>
+    
+    <div class="titlebar-right">
+      <span class="window-btn window-minimize"></span>
+      <span class="window-btn window-maximize"></span>
+      <span class="window-btn window-close"></span>
     </div>
   </div>
-</div>
 
-<script>
-  // Global holding state of currently selected article
-  window.currentArticle = null;
-  
-  // Cache of articles loaded from DB
-  window.articlesList = [];
-  
-  // Cache of platform accounts login state
-  window.platformAccounts = {
-    toutiao: null,
-    juejin: null
-  };
+  <!-- 2. Main App Shell Layout -->
+  <div class="app-shell">
+    
+    <!-- Slim Left Navigation Bar -->
+    <div class="app-nav">
+      <div class="nav-item active" id="nav-write" onclick="switchView('write')">
+        <span>📝</span>
+        <span class="nav-tooltip">创作与发布</span>
+      </div>
+      <div class="nav-item" id="nav-accounts" onclick="switchView('accounts')">
+        <span>👤</span>
+        <span class="nav-tooltip">账号管理</span>
+      </div>
+      <div class="nav-item" id="nav-console" onclick="switchView('console')">
+        <span>💻</span>
+        <span class="nav-tooltip">运行日志</span>
+      </div>
+    </div>
 
-  // Add a log line to the live terminal
-  window.appendLog = function(message, type = 'system') {
-    const term = document.getElementById('terminal');
-    const cursorLine = document.getElementById('cursor-line');
-    
-    const now = new Date();
-    const timeStr = `[${now.toTimeString().split(' ')[0]}]`;
-    
-    const line = document.createElement('div');
-    line.className = 'log-line';
-    
-    let typeClass = 'log-system';
-    if (type === 'success') typeClass = 'log-success';
-    if (type === 'warning') typeClass = 'log-warning';
-    if (type === 'error') typeClass = 'log-error';
-    
-    line.innerHTML = `
-      <span class="log-time">${timeStr}</span>
-      <span class="${typeClass}">${message}</span>
-    `;
-    
-    term.insertBefore(line, cursorLine);
-    term.scrollTop = term.scrollHeight;
-  };
-
-  // Update a platform's UI status card
-  window.updatePlatformCard = function(platformId, accountState) {
-    const badge = document.getElementById(`badge-${platformId}`);
-    const badgeTxt = document.getElementById(`badge-txt-${platformId}`);
-    const username = document.getElementById(`username-${platformId}`);
-    const logintime = document.getElementById(`logintime-${platformId}`);
-    const btnPub = document.getElementById(`btn-pub-${platformId}`);
-    const btnLogin = document.getElementById(`btn-login-${platformId}`);
-    const profile = document.getElementById(`profile-${platformId}`);
-
-    window.platformAccounts[platformId] = accountState;
-
-    if (accountState && !accountState.isExpired) {
-      badge.className = 'platform-badge valid';
-      badgeTxt.textContent = '已登录';
-      username.textContent = accountState.nickname || accountState.username;
+    <!-- Main Workspace Container -->
+    <div class="app-workspace">
       
-      const lastLogin = new Date(accountState.lastLoginAt);
-      logintime.textContent = `上次登录: ${lastLogin.toLocaleTimeString()}`;
-      
-      btnPub.disabled = !window.currentArticle;
-      btnLogin.textContent = '重新登录';
+      <!-- VIEW 1: Write & Preview Grid (Default active) -->
+      <div class="app-view active" id="view-write">
+        <div class="write-view-layout">
+          <!-- Sub-sidebar for article list -->
+          <div class="sub-sidebar">
+            <div class="sidebar-title-area">
+              <span class="sidebar-title">📚 历史文章库</span>
+              <span class="sidebar-count" id="sidebar-count">0 篇</span>
+            </div>
+            
+            <!-- Search bar -->
+            <div class="search-container">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="search-input" class="search-input" placeholder="搜索文章标题..." oninput="filterArticles()">
+            </div>
 
-      // Update avatar
-      if (accountState.avatarUrl) {
-        let avatarEl = profile.querySelector('img');
-        if (!avatarEl) {
-          avatarEl = document.createElement('img');
-          avatarEl.className = 'avatar';
-          profile.replaceChild(avatarEl, document.getElementById(`avatar-placeholder-${platformId}`));
-        }
-        avatarEl.src = accountState.avatarUrl;
+            <div class="article-list" id="article-list">
+              <div style="text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-top: 2rem;">加载文章库中...</div>
+            </div>
+          </div>
+
+          <!-- Main workspace: AI Panel + Preview -->
+          <div class="editor-workspace">
+            <div class="prompt-card">
+              <div class="prompt-card-header">🪄 AI 创作文章</div>
+              <div class="prompt-card-body">
+                <textarea id="prompt-input" class="prompt-textarea" placeholder="输入你需要创作的主题提示词..."></textarea>
+                <button class="gui-btn-generate" id="btn-generate" onclick="generateArticle()">
+                  <span style="font-size: 1rem;">🪄</span>
+                  <span>生成正文</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Preview Card -->
+            <div class="preview-card">
+              <div class="preview-card-header">
+                <div class="preview-card-title">👁️ 文章预览区</div>
+                <div class="preview-tabs">
+                  <button class="tab-btn active" id="tab-preview" onclick="togglePreviewTab('preview')">正文预览</button>
+                  <button class="tab-btn" id="tab-dist" onclick="togglePreviewTab('dist')">发布渠道状态</button>
+                </div>
+              </div>
+              
+              <div class="preview-card-body">
+                <!-- Preview Pane -->
+                <div class="article-viewer-pane" id="viewer-preview">
+                  <div class="preview-article-title" id="art-title" style="color: var(--text-dark); font-style: italic;">尚未选择或载入文章</div>
+                  <div class="preview-tags-row" id="preview-tags"></div>
+                  <div class="preview-article-body" id="art-body" style="color: var(--text-dark); font-style: italic; margin-top: 0.6rem;">
+                    请在左侧侧边栏中点击某篇文章进行载入，或在上方提示框输入写作主题让 AI 自动生成。
+                  </div>
+                </div>
+                
+                <!-- Dist Details Pane -->
+                <div class="article-viewer-pane" id="viewer-dist" style="display: none;">
+                  <div style="font-size: 0.9rem; font-weight: 700; color: #ffffff; margin-bottom: 0.6rem;">各平台同步与分发详情</div>
+                  <div class="dist-details-pane" id="dist-platform-details">
+                    <div style="color: var(--text-muted); font-style: italic;">尚未选择文章</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Action bar at footer -->
+              <div class="preview-actions-bar">
+                <button class="mini-pub-btn toutiao" onclick="triggerPublish('toutiao')" id="btn-pub-toutiao" disabled>📰 发布至 今日头条</button>
+                <button class="mini-pub-btn juejin" onclick="triggerPublish('juejin')" id="btn-pub-juejin" disabled>🔥 发布至 掘金</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Accounts Management -->
+      <div class="app-view" id="view-accounts">
+        <div class="accounts-view-layout">
+          <div class="accounts-cards-grid">
+            <!-- Toutiao Card -->
+            <div class="account-card toutiao">
+              <div class="account-card-header">
+                <div class="account-platform-info">
+                  <div class="account-platform-logo">📰</div>
+                  <div class="account-platform-name">今日头条</div>
+                </div>
+                <div class="account-badge expired" id="badge-toutiao">
+                  <div class="account-badge-dot"></div>
+                  <span id="badge-txt-toutiao">未登录</span>
+                </div>
+              </div>
+
+              <div class="account-profile-widget" id="profile-toutiao">
+                <div class="account-avatar-placeholder" id="avatar-placeholder-toutiao">👤</div>
+                <div class="account-profile-info">
+                  <div class="account-username-text" id="username-toutiao">未同步用户信息</div>
+                  <div class="account-logintime-text" id="logintime-toutiao">上次登录: --</div>
+                </div>
+              </div>
+
+              <button class="account-action-btn" onclick="triggerLogin('toutiao')" id="btn-login-toutiao">登录账号 (扫码同步)</button>
+            </div>
+
+            <!-- Juejin Card -->
+            <div class="account-card juejin">
+              <div class="account-card-header">
+                <div class="account-platform-info">
+                  <div class="account-platform-logo">🔥</div>
+                  <div class="account-platform-name">稀土掘金</div>
+                </div>
+                <div class="account-badge expired" id="badge-juejin">
+                  <div class="account-badge-dot"></div>
+                  <span id="badge-txt-juejin">未登录</span>
+                </div>
+              </div>
+
+              <div class="account-profile-widget" id="profile-juejin">
+                <div class="account-avatar-placeholder" id="avatar-placeholder-juejin">👤</div>
+                <div class="account-profile-info">
+                  <div class="account-username-text" id="username-juejin">未同步用户信息</div>
+                  <div class="account-logintime-text" id="logintime-juejin">上次登录: --</div>
+                </div>
+              </div>
+
+              <button class="account-action-btn" onclick="triggerLogin('juejin')" id="btn-login-juejin">登录账号 (扫码同步)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: Dedicated Full Console Terminal -->
+      <div class="app-view" id="view-console">
+        <div class="console-view-layout">
+          <div class="full-console-panel">
+            <div class="full-console-header">
+              <div>🖥️ DAEMON DEPLOYMENT OUTPUT</div>
+              <div>novaflow-active.log</div>
+            </div>
+            <div class="full-terminal-body" id="full-terminal">
+              <!-- Logs will replicate here in real time -->
+              <div class="log-line" id="full-cursor-line">
+                <span class="cursor"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Global holding state of currently selected article
+    window.currentArticle = null;
+    
+    // Cache of articles loaded from DB
+    window.articlesList = [];
+    
+    // Cache of platform accounts login state
+    window.platformAccounts = {
+      toutiao: null,
+      juejin: null
+    };
+
+    // ==========================================
+    // View Switch Tab Routing (Tauri Style)
+    // ==========================================
+    window.switchView = function(viewName) {
+      // Deactivate all navigation items and views
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.app-view').forEach(el => el.classList.remove('active'));
+
+      // Activate selected
+      document.getElementById(`nav-${viewName}`).classList.add('active');
+      document.getElementById(`view-${viewName}`).classList.add('active');
+
+      appendLog(`[AppShell] Switched workspace view to: ${viewName}`, 'system');
+    };
+
+    // Switch between Preview tab and Distribution platforms info tab
+    window.togglePreviewTab = function(tabName) {
+      const tabPreviewBtn = document.getElementById('tab-preview');
+      const tabDistBtn = document.getElementById('tab-dist');
+      const viewerPreview = document.getElementById('viewer-preview');
+      const viewerDist = document.getElementById('viewer-dist');
+
+      if (tabName === 'preview') {
+        tabPreviewBtn.classList.add('active');
+        tabDistBtn.classList.remove('active');
+        viewerPreview.style.display = 'flex';
+        viewerDist.style.display = 'none';
+      } else {
+        tabPreviewBtn.classList.remove('active');
+        tabDistBtn.classList.add('active');
+        viewerPreview.style.display = 'none';
+        viewerDist.style.display = 'flex';
+        renderDistributionDetails();
       }
-    } else {
-      badge.className = 'platform-badge expired';
-      badgeTxt.textContent = '未登录';
-      username.textContent = '未同步用户信息';
-      logintime.textContent = '上次登录: --';
-      btnPub.disabled = true;
-      btnLogin.textContent = '登录账号';
+    };
 
-      // Replace avatar with placeholder
-      const avatarEl = profile.querySelector('img');
-      if (avatarEl) {
-        const placeholder = document.createElement('div');
-        placeholder.className = 'avatar-placeholder';
-        placeholder.id = `avatar-placeholder-${platformId}`;
-        placeholder.textContent = '👤';
-        profile.replaceChild(placeholder, avatarEl);
+    // Helper to render platform distribution status details
+    function renderDistributionDetails() {
+      const detailsContainer = document.getElementById('dist-platform-details');
+      if (!window.currentArticle) {
+        detailsContainer.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">请选择一篇文章以查询它的分发记录</div>';
+        return;
       }
-    }
-  };
 
-  // Refresh Sidebar Articles List
-  window.refreshArticlesSidebar = function(articles) {
-    window.articlesList = articles || [];
-    const listEl = document.getElementById('article-list');
-    const countEl = document.getElementById('sidebar-count');
-    
-    countEl.textContent = `${window.articlesList.length} 篇`;
-    listEl.innerHTML = '';
-    
-    if (window.articlesList.length === 0) {
-      listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 2rem;">暂无文章</div>';
-      return;
-    }
-    
-    // Sort: newest first
-    window.articlesList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    
-    window.articlesList.forEach(art => {
-      const item = document.createElement('div');
-      item.className = 'article-item';
-      if (window.currentArticle && window.currentArticle.id === art.id) {
-        item.classList.add('active');
-      }
+      const distPlatforms = window.currentArticle.publishedPlatforms || [];
+      let html = '';
       
-      item.onclick = () => selectArticle(art.id);
-      
-      let statusClass = 'status-draft';
-      let statusText = '草稿';
-      
-      if (art.publishStatus === 'PUBLISHED') {
-        statusClass = 'status-published';
-        statusText = '已发布';
-      } else if (art.publishStatus === 'FAILED') {
-        statusClass = 'status-failed';
-        statusText = '失败';
-      }
-      
-      const createdDate = new Date(art.createdAt);
-      const dateStr = `${createdDate.getMonth()+1}/${createdDate.getDate()} ${createdDate.toTimeString().split(' ')[0].substring(0, 5)}`;
-      
-      item.innerHTML = `
-        <div class="article-item-title" title="${art.title}">${art.title}</div>
-        <div class="article-item-meta">
-          <span>${dateStr}</span>
-          <span class="badge-status ${statusClass}">${statusText}</span>
+      // Toutiao Status
+      const ttStatus = distPlatforms.includes('toutiao') 
+        ? '<span style="color: #52c41a; font-weight: bold;">已成功发布</span>' 
+        : '<span style="color: var(--text-dark);">未发布</span>';
+      html += `
+        <div class="dist-row">
+          <span style="font-weight: 600;">今日头条 (Toutiao)</span>
+          <span>${ttStatus}</span>
         </div>
       `;
-      
-      listEl.appendChild(item);
-    });
-  };
 
-  // Select an article to preview
-  function selectArticle(id) {
-    const art = window.articlesList.find(a => a.id === id);
-    if (!art) return;
-    
-    window.currentArticle = art;
-    
-    // Highlight active in sidebar
-    document.querySelectorAll('.article-item').forEach(el => el.classList.remove('active'));
-    // Re-render sidebar elements to reflect active class
-    window.refreshArticlesSidebar(window.articlesList);
-    
-    const artTitle = document.getElementById('art-title');
-    const artBody = document.getElementById('art-body');
-    const previewTags = document.getElementById('preview-tags');
-    
-    artTitle.style.color = '#fff';
-    artTitle.style.fontStyle = 'normal';
-    artTitle.textContent = art.title;
-    
-    artBody.style.color = 'var(--text-muted)';
-    artBody.style.fontStyle = 'normal';
-    artBody.textContent = art.content;
-    
-    previewTags.innerHTML = '';
-    if (art.tags && art.tags.length > 0) {
-      art.tags.forEach(t => {
-        const span = document.createElement('span');
-        span.className = 'tag';
-        span.textContent = t;
-        previewTags.appendChild(span);
+      // Juejin Status
+      const jjStatus = distPlatforms.includes('juejin') 
+        ? '<span style="color: #52c41a; font-weight: bold;">已成功发布</span>' 
+        : '<span style="color: var(--text-dark);">未发布</span>';
+      html += `
+        <div class="dist-row">
+          <span style="font-weight: 600;">稀土掘金 (Juejin)</span>
+          <span>${jjStatus}</span>
+        </div>
+      `;
+
+      detailsContainer.innerHTML = html;
+    }
+
+    // Filter articles by search keyword
+    window.filterArticles = function() {
+      const keyword = document.getElementById('search-input').value.toLowerCase().trim();
+      const items = document.querySelectorAll('.article-item');
+      
+      items.forEach(item => {
+        const title = item.querySelector('.article-item-title').textContent.toLowerCase();
+        if (title.includes(keyword)) {
+          item.style.display = 'flex';
+        } else {
+          item.style.display = 'none';
+        }
       });
-    } else {
-      previewTags.innerHTML = '<span class="tag">AI Generated</span>';
-    }
-    
-    // Unlock publish buttons for active accounts
-    if (window.platformAccounts.toutiao && !window.platformAccounts.toutiao.isExpired) {
-      document.getElementById('btn-pub-toutiao').disabled = false;
-    }
-    if (window.platformAccounts.juejin && !window.platformAccounts.juejin.isExpired) {
-      document.getElementById('btn-pub-juejin').disabled = false;
-    }
-  }
+    };
 
-  // Call node function to generate article
-  async function generateArticle() {
-    const promptText = document.getElementById('prompt-input').value.trim();
-    if (!promptText) {
-      appendLog('[Warning] 请先输入提示词！', 'warning');
-      return;
-    }
-
-    appendLog(`[AI] 开始创作: "${promptText.substring(0, 30)}..."`, 'system');
-    
-    const btnGen = document.getElementById('btn-generate');
-    btnGen.disabled = true;
-    btnGen.innerHTML = '<span>⏳</span><span>生成中...</span>';
-
-    try {
-      if (window.handleGenerate) {
-        const article = await window.handleGenerate(promptText);
-        
-        // Refresh sidebar and automatically select the new article
-        if (window.handleGetArticles) {
-          const articles = await window.handleGetArticles();
-          window.currentArticle = article;
-          window.refreshArticlesSidebar(articles);
-          selectArticle(article.id);
-        }
-        
-        appendLog('[AI] 文章创作并入库成功！已载入到预览区。', 'success');
-      } else {
-        appendLog('[Warning] Node.js bridge handleGenerate is not exposed.', 'warning');
+    // Add a log line to both the mini terminal and dedicated console log view
+    window.appendLog = function(message, type = 'system') {
+      const now = new Date();
+      const timeStr = `[${now.toTimeString().split(' ')[0]}]`;
+      
+      // 1. Replicate to View 3 (Full Console log)
+      const fullTerm = document.getElementById('full-terminal');
+      const fullCursorLine = document.getElementById('full-cursor-line');
+      
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      
+      let typeClass = 'log-system';
+      if (type === 'success') typeClass = 'log-success';
+      if (type === 'warning') typeClass = 'log-warning';
+      if (type === 'error') typeClass = 'log-error';
+      
+      line.innerHTML = `
+        <span class="log-time">${timeStr}</span>
+        <span class="${typeClass}">${message}</span>
+      `;
+      
+      if (fullTerm && fullCursorLine) {
+        fullTerm.insertBefore(line, fullCursorLine);
+        fullTerm.scrollTop = fullTerm.scrollHeight;
       }
-    } catch (err) {
-      appendLog(`[Error] AI 生成失败: ${err.message}`, 'error');
-    } finally {
-      btnGen.disabled = false;
-      btnGen.innerHTML = '<span>🪄</span><span>生成文章</span>';
-    }
-  }
+    };
 
-  // Call node function to trigger login
-  async function triggerLogin(platformId) {
-    appendLog(`[System] Initiating login for platform: ${platformId}...`, 'system');
-    document.getElementById(`btn-login-${platformId}`).disabled = true;
-    
-    try {
-      if (window.handleLogin) {
-        await window.handleLogin(platformId);
-      } else {
-        appendLog(`[Warning] Node.js bridge handleLogin is not exposed.`, 'warning');
-      }
-    } catch (e) {
-      appendLog(`[Error] Login error: ${e.message}`, 'error');
-    } finally {
-      document.getElementById(`btn-login-${platformId}`).disabled = false;
-    }
-  }
+    // Update a platform's UI status card (replicated across workspace elements)
+    window.updatePlatformCard = function(platformId, accountState) {
+      const badge = document.getElementById(`badge-${platformId}`);
+      const badgeTxt = document.getElementById(`badge-txt-${platformId}`);
+      const username = document.getElementById(`username-${platformId}`);
+      const logintime = document.getElementById(`logintime-${platformId}`);
+      const btnPub = document.getElementById(`btn-pub-${platformId}`);
+      const btnLogin = document.getElementById(`btn-login-${platformId}`);
+      const profile = document.getElementById(`profile-${platformId}`);
 
-  // Call node function to trigger AI publishing
-  async function triggerPublish(platformId) {
-    if (!window.currentArticle) {
-      appendLog('[Warning] 请选择一篇文章进行发布！', 'warning');
-      return;
-    }
+      window.platformAccounts[platformId] = accountState;
 
-    appendLog(`[System] Triggering publishing pipeline to ${platformId} for article: "${window.currentArticle.title.substring(0,15)}..."`, 'system');
-    document.getElementById(`btn-pub-${platformId}`).disabled = true;
-    
-    try {
-      if (window.handlePublish) {
-        await window.handlePublish(platformId, window.currentArticle.id);
+      if (accountState && !accountState.isExpired) {
+        badge.className = 'account-badge valid';
+        badgeTxt.textContent = '已登录';
+        username.textContent = accountState.nickname || accountState.username;
         
-        // Reload articles list to refresh status badges (e.g. DRAFT -> PUBLISHED)
-        if (window.handleGetArticles) {
-          const articles = await window.handleGetArticles();
-          window.refreshArticlesSidebar(articles);
+        const lastLogin = new Date(accountState.lastLoginAt);
+        logintime.textContent = `上次登录: ${lastLogin.toLocaleTimeString()}`;
+        
+        btnPub.disabled = !window.currentArticle;
+        btnLogin.textContent = '重新登录 (已同步)';
+
+        // Update avatar
+        if (accountState.avatarUrl) {
+          let avatarEl = profile.querySelector('img');
+          if (!avatarEl) {
+            avatarEl = document.createElement('img');
+            avatarEl.className = 'account-avatar';
+            profile.replaceChild(avatarEl, document.getElementById(`avatar-placeholder-${platformId}`));
+          }
+          avatarEl.src = accountState.avatarUrl;
         }
       } else {
-        appendLog(`[Warning] Node.js bridge handlePublish is not exposed.`, 'warning');
-      }
-    } catch (e) {
-      appendLog(`[Error] Publish task failed: ${e.message}`, 'error');
-    } finally {
-      if (window.platformAccounts[platformId] && !window.platformAccounts[platformId].isExpired) {
-        document.getElementById(`btn-pub-${platformId}`).disabled = false;
-      }
-    }
-  }
+        badge.className = 'account-badge expired';
+        badgeTxt.textContent = '未登录';
+        username.textContent = '未同步用户信息';
+        logintime.textContent = '上次登录: --';
+        btnPub.disabled = true;
+        btnLogin.textContent = '登录账号 (扫码同步)';
 
-  // Initial load refresh
-  setTimeout(async () => {
-    try {
-      if (window.getAccountsState) {
-        appendLog('[System] Fetching initial accounts state...', 'system');
-        const states = await window.getAccountsState();
-        updatePlatformCard('toutiao', states.toutiao);
-        updatePlatformCard('juejin', states.juejin);
+        // Replace avatar with placeholder
+        const avatarEl = profile.querySelector('img');
+        if (avatarEl) {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'account-avatar-placeholder';
+          placeholder.id = `avatar-placeholder-${platformId}`;
+          placeholder.textContent = '👤';
+          profile.replaceChild(placeholder, avatarEl);
+        }
+      }
+    };
+
+    // Refresh Sidebar Articles List
+    window.refreshArticlesSidebar = function(articles) {
+      window.articlesList = articles || [];
+      const listEl = document.getElementById('article-list');
+      const countEl = document.getElementById('sidebar-count');
+      
+      countEl.textContent = `${window.articlesList.length} 篇`;
+      listEl.innerHTML = '';
+      
+      if (window.articlesList.length === 0) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 2rem;">暂无文章</div>';
+        return;
       }
       
-      if (window.handleGetArticles) {
-        appendLog('[System] Loading saved articles from database...', 'system');
-        const articles = await window.handleGetArticles();
-        window.refreshArticlesSidebar(articles);
+      // Sort: newest first
+      window.articlesList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      window.articlesList.forEach(art => {
+        const item = document.createElement('div');
+        item.className = 'article-item';
+        if (window.currentArticle && window.currentArticle.id === art.id) {
+          item.classList.add('active');
+        }
         
-        if (articles.length > 0) {
-          // Select the most recent article
-          selectArticle(articles[0].id);
+        item.onclick = () => selectArticle(art.id);
+        
+        let statusClass = 'status-draft';
+        let statusText = '草稿';
+        
+        if (art.publishStatus === 'PUBLISHED') {
+          statusClass = 'status-published';
+          statusText = '已发布';
+        } else if (art.publishStatus === 'FAILED') {
+          statusClass = 'status-failed';
+          statusText = '失败';
+        }
+        
+        const createdDate = new Date(art.createdAt);
+        const dateStr = `${createdDate.getMonth()+1}/${createdDate.getDate()} ${createdDate.toTimeString().split(' ')[0].substring(0, 5)}`;
+        
+        // Render platform labels
+        const distPlatforms = art.publishedPlatforms || [];
+        let platformBadgesHtml = '';
+        if (distPlatforms.includes('toutiao')) {
+          platformBadgesHtml += '<span class="mini-platform-tag toutiao">头条</span>';
+        }
+        if (distPlatforms.includes('juejin')) {
+          platformBadgesHtml += '<span class="mini-platform-tag juejin">掘金</span>';
+        }
+        
+        item.innerHTML = `
+          <div class="article-item-title" title="${art.title}">${art.title}</div>
+          <div class="article-platform-labels">${platformBadgesHtml}</div>
+          <div class="article-item-meta">
+            <span>${dateStr}</span>
+            <span class="badge-status ${statusClass}">${statusText}</span>
+          </div>
+        `;
+        
+        listEl.appendChild(item);
+      });
+    };
+
+    // Select an article to preview
+    function selectArticle(id) {
+      const art = window.articlesList.find(a => a.id === id);
+      if (!art) return;
+      
+      window.currentArticle = art;
+      
+      // Highlight active in sidebar
+      document.querySelectorAll('.article-item').forEach(el => el.classList.remove('active'));
+      // Re-render sidebar elements to reflect active class
+      window.refreshArticlesSidebar(window.articlesList);
+      
+      const artTitle = document.getElementById('art-title');
+      const artBody = document.getElementById('art-body');
+      const previewTags = document.getElementById('preview-tags');
+      
+      artTitle.style.color = '#fff';
+      artTitle.style.fontStyle = 'normal';
+      artTitle.textContent = art.title;
+      
+      artBody.style.color = 'var(--text-muted)';
+      artBody.style.fontStyle = 'normal';
+      artBody.textContent = art.content;
+      
+      previewTags.innerHTML = '';
+      if (art.tags && art.tags.length > 0) {
+        art.tags.forEach(t => {
+          const span = document.createElement('span');
+          span.className = 'tag-chip';
+          span.textContent = t;
+          previewTags.appendChild(span);
+        });
+      } else {
+        previewTags.innerHTML = '<span class="tag-chip">AI Generated</span>';
+      }
+      
+      // Unlock publish buttons for active accounts
+      if (window.platformAccounts.toutiao && !window.platformAccounts.toutiao.isExpired) {
+        document.getElementById('btn-pub-toutiao').disabled = false;
+      }
+      if (window.platformAccounts.juejin && !window.platformAccounts.juejin.isExpired) {
+        document.getElementById('btn-pub-juejin').disabled = false;
+      }
+
+      // Update distribution details view if currently active
+      renderDistributionDetails();
+    }
+
+    // Call node function to generate article
+    async function generateArticle() {
+      const promptText = document.getElementById('prompt-input').value.trim();
+      if (!promptText) {
+        appendLog('[Warning] 请先输入提示词！', 'warning');
+        return;
+      }
+
+      appendLog(`[AI] 开始创作: "${promptText.substring(0, 30)}..."`, 'system');
+      
+      const btnGen = document.getElementById('btn-generate');
+      btnGen.disabled = true;
+      btnGen.innerHTML = '<span>⏳</span><span>生成中...</span>';
+
+      try {
+        if (window.handleGenerate) {
+          const article = await window.handleGenerate(promptText);
+          
+          // Refresh sidebar and automatically select the new article
+          if (window.handleGetArticles) {
+            const articles = await window.handleGetArticles();
+            window.currentArticle = article;
+            window.refreshArticlesSidebar(articles);
+            selectArticle(article.id);
+          }
+          
+          appendLog('[AI] 文章创作并入库成功！已载入到预览区。', 'success');
+        } else {
+          appendLog('[Warning] Node.js bridge handleGenerate is not exposed.', 'warning');
+        }
+      } catch (err) {
+        appendLog(`[Error] AI 生成失败: ${err.message}`, 'error');
+      } finally {
+        btnGen.disabled = false;
+        btnGen.innerHTML = '<span>🪄</span><span>生成正文</span>';
+      }
+    }
+
+    // Call node function to trigger login
+    async function triggerLogin(platformId) {
+      appendLog(`[System] Initiating login for platform: ${platformId}...`, 'system');
+      document.getElementById(`btn-login-${platformId}`).disabled = true;
+      
+      try {
+        if (window.handleLogin) {
+          await window.handleLogin(platformId);
+        } else {
+          appendLog(`[Warning] Node.js bridge handleLogin is not exposed.`, 'warning');
+        }
+      } catch (e) {
+        appendLog(`[Error] Login error: ${e.message}`, 'error');
+      } finally {
+        document.getElementById(`btn-login-${platformId}`).disabled = false;
+      }
+    }
+
+    // Call node function to trigger AI publishing
+    async function triggerPublish(platformId) {
+      if (!window.currentArticle) {
+        appendLog('[Warning] 请选择一篇文章进行发布！', 'warning');
+        return;
+      }
+
+      appendLog(`[System] Triggering publishing pipeline to ${platformId} for article: "${window.currentArticle.title.substring(0,15)}..."`, 'system');
+      document.getElementById(`btn-pub-${platformId}`).disabled = true;
+      
+      try {
+        if (window.handlePublish) {
+          await window.handlePublish(platformId, window.currentArticle.id);
+          
+          // Reload articles list to refresh status badges
+          if (window.handleGetArticles) {
+            const articles = await window.handleGetArticles();
+            window.refreshArticlesSidebar(articles);
+          }
+        } else {
+          appendLog(`[Warning] Node.js bridge handlePublish is not exposed.`, 'warning');
+        }
+      } catch (e) {
+        appendLog(`[Error] Publish task failed: ${e.message}`, 'error');
+      } finally {
+        if (window.platformAccounts[platformId] && !window.platformAccounts[platformId].isExpired) {
+          document.getElementById(`btn-pub-${platformId}`).disabled = false;
         }
       }
-    } catch (err) {
-      appendLog(`[Error] Initialization failed: ${err.message}`, 'error');
     }
-  }, 1000);
-</script>
+
+    // Initial load refresh
+    setTimeout(async () => {
+      try {
+        if (window.getAccountsState) {
+          appendLog('[System] Fetching initial accounts state...', 'system');
+          const states = await window.getAccountsState();
+          updatePlatformCard('toutiao', states.toutiao);
+          updatePlatformCard('juejin', states.juejin);
+        }
+        
+        if (window.handleGetArticles) {
+          appendLog('[System] Loading saved articles from database...', 'system');
+          const articles = await window.handleGetArticles();
+          window.refreshArticlesSidebar(articles);
+          
+          if (articles.length > 0) {
+            // Select the most recent article
+            selectArticle(articles[0].id);
+          }
+        }
+      } catch (err) {
+        appendLog(`[Error] Initialization failed: ${err.message}`, 'error');
+      }
+    }, 1000);
+  </script>
 </body>
 </html>

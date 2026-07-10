@@ -1,5 +1,0 @@
-2026/07/09-15:00:46.083 a5327fc Creating DB /Users/hou/hqx/hubproject/NovaFlow/profiles/toutiao_developer_one/Default/Local Storage/leveldb since it was missing.
-2026/07/09-15:00:46.088 a5327fc Reusing MANIFEST /Users/hou/hqx/hubproject/NovaFlow/profiles/toutiao_developer_one/Default/Local Storage/leveldb/MANIFEST-000001
-2026/07/09-15:01:46.091 a5327ff Level-0 table #5: started
-2026/07/09-15:01:46.096 a5327ff Level-0 table #5: 38108 bytes OK
-2026/07/09-15:01:46.104 a5327ff Delete type=0 #3

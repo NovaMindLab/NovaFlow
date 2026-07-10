@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "playwright": "^1.40.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
     "sqlite3": "^5.1.7",
     "uuid": "^9.0.1"
   },

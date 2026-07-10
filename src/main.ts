@@ -67,18 +67,24 @@ async function bootstrap() {
     const scheduler = new AppScheduler(publishWorker);
     logger.log('Scheduler and workers started.');
 
-    // 8. Launch Local Web UI Console Dashboard via Playwright (headful)
+    // 8. Launch Local Web UI Console Dashboard via Playwright (headful in App Mode)
     console.log('[System] Launching visual console browser window...');
-    const guiBrowser = await chromium.launch({
+    const appProfilePath = path.resolve(process.cwd(), 'profiles/gui_profile');
+    const context = await chromium.launchPersistentContext(appProfilePath, {
       headless: false, // Must be false to show the dashboard page
-      args: ['--app=file://' + path.resolve(process.cwd(), 'src/common/dashboard.html')] // Launch as app window
+      viewport: null, // Setting viewport to null enables responsive resizing with window size
+      args: [
+        `--app=file://${path.resolve(process.cwd(), 'src/common/dashboard.html')}`,
+        '--window-size=1200,800'
+      ] // Launch in standalone app mode (no address bar or tabs)
     });
 
-    const context = await guiBrowser.newContext({
-      viewport: { width: 950, height: 750 }
-    });
-    const page = await context.newPage();
-    await page.goto('file://' + path.resolve(process.cwd(), 'src/common/dashboard.html'));
+    // Reuse the standalone page automatically created by the --app launch argument
+    let page = context.pages()[0];
+    if (!page) {
+      page = await context.newPage();
+      await page.goto('file://' + path.resolve(process.cwd(), 'src/common/dashboard.html'));
+    }
 
     // Handle clean process termination when dashboard window is closed
     page.on('close', async () => {
@@ -86,7 +92,7 @@ async function bootstrap() {
       scheduler.shutdown();
       await browserManager.shutdown();
       await db.close();
-      await guiBrowser.close();
+      await context.close();
       process.exit(0);
     });
 
@@ -137,7 +143,19 @@ async function bootstrap() {
 
     await page.exposeFunction('handleGetArticles', async () => {
       try {
-        return await articleRepo.list();
+        const articles = await articleRepo.list();
+        const enrichedArticles = [];
+        for (const art of articles) {
+          const tasks = await db.all('SELECT accountId, status FROM publish_tasks WHERE articleId = ?', [art.id]) as any[];
+          const publishedPlatforms = tasks
+            .filter(t => t.status === 'SUCCESS')
+            .map(t => t.accountId.split('_')[0]); // e.g. 'toutiao', 'juejin'
+          enrichedArticles.push({
+            ...art,
+            publishedPlatforms
+          });
+        }
+        return enrichedArticles;
       } catch (err: any) {
         console.error(`[Database] Failed to list articles: ${err.message}`);
         return [];

@@ -1,4 +1,9 @@
-import { Browser, BrowserContext, chromium } from 'playwright';
+import { Browser, BrowserContext } from 'playwright';
+const { chromium } = require('playwright-extra');
+const stealth = require('puppeteer-extra-plugin-stealth');
+
+// Enable stealth plugin
+chromium.use(stealth());
 import { BrowserManager } from '../../core/interfaces/browser.interface';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -20,7 +25,7 @@ export class PlaywrightBrowserManager implements BrowserManager {
     if (!this.browser) {
       const isHeadless = process.env.HEADLESS !== 'false';
       console.log(`[BrowserManager] Launching browser instance (headless: ${isHeadless})`);
-      this.browser = await chromium.launch({
+      const browserInstance = await chromium.launch({
         headless: isHeadless,
         args: [
           '--disable-gpu',
@@ -28,15 +33,16 @@ export class PlaywrightBrowserManager implements BrowserManager {
           '--no-sandbox',
           '--disable-setuid-sandbox'
         ]
-      });
+      }) as Browser;
       
-      this.browser.on('disconnected', () => {
+      browserInstance.on('disconnected', () => {
         console.warn('Browser disconnected. Clearing active references.');
         this.browser = null;
         this.contexts.clear();
       });
+      this.browser = browserInstance;
     }
-    return this.browser;
+    return this.browser!;
   }
 
   async getContext(accountId: string, options?: { headless?: boolean; cookies?: any[] }): Promise<BrowserContext> {
