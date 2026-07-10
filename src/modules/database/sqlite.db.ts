@@ -144,5 +144,12 @@ export class SqliteDatabase {
         updatedAt TEXT NOT NULL
       )
     `);
+
+    await this.run(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    `);
   }
 }

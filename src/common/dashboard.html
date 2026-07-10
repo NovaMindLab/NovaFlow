@@ -938,6 +938,156 @@
       flex-direction: column;
       gap: 0.35rem;
     }
+
+    /* ==========================================
+       6. View: System Settings
+       ========================================== */
+    .settings-view-layout {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      background-color: var(--bg-app);
+      overflow-y: auto;
+    }
+
+    .settings-card {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(26, 27, 38, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 2.2rem;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .settings-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 1rem;
+    }
+
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .settings-label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .input-password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .settings-input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      padding-right: 2.8rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.95rem;
+      transition: all 0.25s ease;
+      outline: none;
+    }
+
+    .settings-input:focus {
+      border-color: var(--accent-primary);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 0 3px rgba(124, 127, 255, 0.15);
+    }
+
+    .password-toggle-btn {
+      position: absolute;
+      right: 12px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      user-select: none;
+      transition: color 0.15s ease;
+    }
+
+    .password-toggle-btn:hover {
+      color: #ffffff;
+    }
+
+    .settings-help {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 0.2rem;
+    }
+
+    .settings-status-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.88rem;
+    }
+
+    .status-label {
+      color: var(--text-muted);
+    }
+
+    .settings-status-badge {
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-configured {
+      background: rgba(39, 201, 63, 0.12);
+      color: var(--accent-success);
+      border: 1px solid rgba(39, 201, 63, 0.2);
+    }
+
+    .status-unconfigured {
+      background: rgba(255, 95, 86, 0.12);
+      color: #ff5f56;
+      border: 1px solid rgba(255, 95, 86, 0.2);
+    }
+
+    .settings-save-btn {
+      width: 100%;
+      padding: 0.9rem;
+      background: linear-gradient(135deg, #7c7fff 0%, #6366f1 100%);
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(124, 127, 255, 0.3);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .settings-save-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(124, 127, 255, 0.45);
+    }
+
+    .settings-save-btn:active {
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -976,6 +1126,10 @@
       <div class="nav-item" id="nav-console" onclick="switchView('console')">
         <span>💻</span>
         <span class="nav-tooltip">运行日志</span>
+      </div>
+      <div class="nav-item" id="nav-settings" onclick="switchView('settings')">
+        <span>⚙️</span>
+        <span class="nav-tooltip">系统设置</span>
       </div>
     </div>
 
@@ -1124,6 +1278,31 @@
                 <span class="cursor"></span>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: System Settings Panel -->
+      <div class="app-view" id="view-settings">
+        <div class="settings-view-layout">
+          <div class="settings-card">
+            <h2 class="settings-title">⚙️ 系统设置</h2>
+            
+            <div class="settings-group">
+              <label class="settings-label">Gemini API 密钥</label>
+              <div class="input-password-wrapper">
+                <input type="password" id="gemini-key-input" class="settings-input" placeholder="输入您的 Gemini API 密钥 (例如 AIzaSy...)" />
+                <span class="password-toggle-btn" onclick="togglePasswordVisibility()">👁️</span>
+              </div>
+              <p class="settings-help">用于文章 AI 自动生成及 SEO 润色。密钥将以加密形式安全保存在本地 SQLite 数据库中，绝对不会被上传。</p>
+            </div>
+            
+            <div class="settings-status-row">
+              <span class="status-label">配置状态：</span>
+              <span id="gemini-status" class="settings-status-badge status-unconfigured">未配置</span>
+            </div>
+
+            <button class="settings-save-btn" id="save-settings-btn" onclick="saveSettings()">保存配置</button>
           </div>
         </div>
       </div>
@@ -1510,6 +1689,55 @@
       }
     }
 
+    window.togglePasswordVisibility = function() {
+      const input = document.getElementById('gemini-key-input');
+      const toggleBtn = document.querySelector('.password-toggle-btn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        toggleBtn.textContent = '🔒';
+      } else {
+        input.type = 'password';
+        toggleBtn.textContent = '👁️';
+      }
+    };
+
+    window.saveSettings = async function() {
+      const input = document.getElementById('gemini-key-input');
+      const key = input.value.trim();
+      const saveBtn = document.getElementById('save-settings-btn');
+      const statusEl = document.getElementById('gemini-status');
+      
+      saveBtn.disabled = true;
+      saveBtn.textContent = '保存中...';
+      
+      try {
+        if (window.saveGeminiKey) {
+          const res = await window.saveGeminiKey(key);
+          if (res && res.success) {
+            appendLog('[System] Settings saved successfully.', 'success');
+            if (key) {
+              statusEl.textContent = '已配置';
+              statusEl.className = 'settings-status-badge status-configured';
+            } else {
+              statusEl.textContent = '未配置';
+              statusEl.className = 'settings-status-badge status-unconfigured';
+            }
+            alert('系统配置已成功保存！');
+          } else {
+            throw new Error(res.error || '保存失败');
+          }
+        } else {
+          throw new Error('Node.js 桥接不可用');
+        }
+      } catch (err) {
+        appendLog(`[Error] Failed to save settings: ${err.message}`, 'error');
+        alert(`保存配置失败: ${err.message}`);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '保存配置';
+      }
+    };
+
     // Initial load refresh
     setTimeout(async () => {
       try {
@@ -1528,6 +1756,25 @@
           if (articles.length > 0) {
             // Select the most recent article
             selectArticle(articles[0].id);
+          }
+        }
+
+        // Load Gemini Key from Database
+        if (window.getGeminiKey) {
+          const key = await window.getGeminiKey();
+          const inputEl = document.getElementById('gemini-key-input');
+          const statusEl = document.getElementById('gemini-status');
+          if (inputEl) {
+            inputEl.value = key;
+          }
+          if (statusEl) {
+            if (key) {
+              statusEl.textContent = '已配置';
+              statusEl.className = 'settings-status-badge status-configured';
+            } else {
+              statusEl.textContent = '未配置';
+              statusEl.className = 'settings-status-badge status-unconfigured';
+            }
           }
         }
       } catch (err) {

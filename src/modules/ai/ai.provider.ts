@@ -66,6 +66,10 @@ export class GeminiProvider extends BaseAIProvider {
     this.model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   }
 
+  setApiKey(key: string) {
+    this.apiKey = key;
+  }
+
   async generate(prompt: string, options?: AIOptions): Promise<string> {
     const key = options?.apiKey || this.apiKey;
     const modelName = options?.model || this.model;

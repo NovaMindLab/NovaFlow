@@ -45,6 +45,18 @@ async function bootstrap() {
 
     // 6. Initialize AI and Image Utilities
     const aiProvider = AIFactory.createProvider('gemini'); // Default to Gemini
+    
+    // Load saved Gemini Key if any
+    try {
+      const savedKeySetting = await db.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', ['gemini_api_key']);
+      if (savedKeySetting && savedKeySetting.value) {
+        (aiProvider as any).setApiKey(savedKeySetting.value);
+        logger.log('Loaded saved Gemini API Key from database.');
+      }
+    } catch (dbErr: any) {
+      console.warn('[System] Failed to load settings from DB:', dbErr.message);
+    }
+
     const imageProcessor = new AppImageProcessor();
     const imageUploader = new PlatformImageUploader();
 
@@ -310,6 +322,28 @@ async function bootstrap() {
         console.log(`[Publish] SUCCESS: Article distributed successfully to ${platformId}!`);
       } else {
         console.error(`[Publish] FAILED: Publication failed: ${task.errorMessage || 'Unknown Error'}`);
+      }
+    });
+
+    await page.exposeFunction('getGeminiKey', async () => {
+      try {
+        const setting = await db.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', ['gemini_api_key']);
+        return setting?.value || '';
+      } catch (err: any) {
+        console.error(`[Database] Failed to get Gemini API key: ${err.message}`);
+        return '';
+      }
+    });
+
+    await page.exposeFunction('saveGeminiKey', async (key: string) => {
+      try {
+        await db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', ['gemini_api_key', key.trim()]);
+        (aiProvider as any).setApiKey(key.trim());
+        console.log('[System] Gemini API Key successfully saved and updated in-memory!');
+        return { success: true };
+      } catch (err: any) {
+        console.error(`[Database] Failed to save Gemini API key: ${err.message}`);
+        return { success: false, error: err.message };
       }
     });
 
